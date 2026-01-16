@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package dellad.v1;
+
+option go_package = "github.com/chirag-bruno/dellad/gen/proto/v1;v1";
+
+// CollectionsService provides methods for managing collections
+service CollectionsService {
+  // ListCollections returns all registered collections
+  rpc ListCollections(ListCollectionsRequest) returns (ListCollectionsResponse);
+}
+
+// ListCollectionsRequest is an empty request for listing all collections
+message ListCollectionsRequest {}
+
+// ListCollectionsResponse contains a list of all registered collections
+message ListCollectionsResponse {
+  repeated CollectionInfo collections = 1;
+}
+
+// CollectionInfo contains information about a collection
+message CollectionInfo {
+  string id = 1;      // Stable ID generated from the path
+  string path = 2;    // Normalized absolute path to the collection
+  string name = 3;    // Collection name from info.name
+  string version = 4; // Collection version from info.version
+  string summary = 5; // Collection summary from info.summary
+  bool bundled = 6;   // Whether the collection is bundled
+}
