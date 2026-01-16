@@ -3,6 +3,7 @@ module github.com/chirag-bruno/dellad
 go 1.25.5
 
 require (
+	github.com/fsnotify/fsnotify v1.9.0
 	github.com/spf13/afero v1.15.0
 	go.etcd.io/bbolt v1.4.3
 	google.golang.org/grpc v1.78.0
@@ -11,7 +12,6 @@ require (
 )
 
 require (
-	github.com/fsnotify/fsnotify v1.9.0 // indirect
 	golang.org/x/net v0.47.0 // indirect
 	golang.org/x/sys v0.38.0 // indirect
 	golang.org/x/text v0.31.0 // indirect
