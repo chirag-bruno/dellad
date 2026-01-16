@@ -1,8 +1,8 @@
 package events
 
 import (
-	"go.etcd.io/bbolt"
 	"github.com/spf13/afero"
+	"go.etcd.io/bbolt"
 
 	v1 "github.com/chirag-bruno/dellad/gen/proto/v1"
 )
