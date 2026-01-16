@@ -188,6 +188,341 @@ func (x *CollectionInfo) GetBundled() bool {
 	return false
 }
 
+// MountCollectionRequest contains the collection ID to mount
+type MountCollectionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CollectionId  string                 `protobuf:"bytes,1,opt,name=collection_id,json=collectionId,proto3" json:"collection_id,omitempty"` // ID of the collection to mount
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MountCollectionRequest) Reset() {
+	*x = MountCollectionRequest{}
+	mi := &file_collections_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MountCollectionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MountCollectionRequest) ProtoMessage() {}
+
+func (x *MountCollectionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_collections_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MountCollectionRequest.ProtoReflect.Descriptor instead.
+func (*MountCollectionRequest) Descriptor() ([]byte, []int) {
+	return file_collections_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *MountCollectionRequest) GetCollectionId() string {
+	if x != nil {
+		return x.CollectionId
+	}
+	return ""
+}
+
+// MountCollectionEvent is a streaming event sent during collection mounting
+type MountCollectionEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Event:
+	//
+	//	*MountCollectionEvent_Progress
+	//	*MountCollectionEvent_Error
+	//	*MountCollectionEvent_Complete
+	Event         isMountCollectionEvent_Event `protobuf_oneof:"event"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MountCollectionEvent) Reset() {
+	*x = MountCollectionEvent{}
+	mi := &file_collections_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MountCollectionEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MountCollectionEvent) ProtoMessage() {}
+
+func (x *MountCollectionEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_collections_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MountCollectionEvent.ProtoReflect.Descriptor instead.
+func (*MountCollectionEvent) Descriptor() ([]byte, []int) {
+	return file_collections_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *MountCollectionEvent) GetEvent() isMountCollectionEvent_Event {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+func (x *MountCollectionEvent) GetProgress() *MountProgress {
+	if x != nil {
+		if x, ok := x.Event.(*MountCollectionEvent_Progress); ok {
+			return x.Progress
+		}
+	}
+	return nil
+}
+
+func (x *MountCollectionEvent) GetError() *MountError {
+	if x != nil {
+		if x, ok := x.Event.(*MountCollectionEvent_Error); ok {
+			return x.Error
+		}
+	}
+	return nil
+}
+
+func (x *MountCollectionEvent) GetComplete() *MountComplete {
+	if x != nil {
+		if x, ok := x.Event.(*MountCollectionEvent_Complete); ok {
+			return x.Complete
+		}
+	}
+	return nil
+}
+
+type isMountCollectionEvent_Event interface {
+	isMountCollectionEvent_Event()
+}
+
+type MountCollectionEvent_Progress struct {
+	Progress *MountProgress `protobuf:"bytes,1,opt,name=progress,proto3,oneof"` // Progress update for a file
+}
+
+type MountCollectionEvent_Error struct {
+	Error *MountError `protobuf:"bytes,2,opt,name=error,proto3,oneof"` // Error occurred during mounting
+}
+
+type MountCollectionEvent_Complete struct {
+	Complete *MountComplete `protobuf:"bytes,3,opt,name=complete,proto3,oneof"` // Mounting completed successfully
+}
+
+func (*MountCollectionEvent_Progress) isMountCollectionEvent_Event() {}
+
+func (*MountCollectionEvent_Error) isMountCollectionEvent_Event() {}
+
+func (*MountCollectionEvent_Complete) isMountCollectionEvent_Event() {}
+
+// MountProgress indicates progress for processing a request file
+type MountProgress struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FilePath      string                 `protobuf:"bytes,1,opt,name=file_path,json=filePath,proto3" json:"file_path,omitempty"`       // Relative path to the file from collection root
+	ItemType      string                 `protobuf:"bytes,2,opt,name=item_type,json=itemType,proto3" json:"item_type,omitempty"`       // Type: "http", "graphql", "grpc", "websocket"
+	Method        string                 `protobuf:"bytes,3,opt,name=method,proto3" json:"method,omitempty"`                           // HTTP method (for http/graphql)
+	Url           string                 `protobuf:"bytes,4,opt,name=url,proto3" json:"url,omitempty"`                                 // Request URL
+	PathParams    []string               `protobuf:"bytes,5,rep,name=path_params,json=pathParams,proto3" json:"path_params,omitempty"` // Path parameters extracted from URL
+	Cached        bool                   `protobuf:"varint,6,opt,name=cached,proto3" json:"cached,omitempty"`                          // Whether this was loaded from cache
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MountProgress) Reset() {
+	*x = MountProgress{}
+	mi := &file_collections_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MountProgress) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MountProgress) ProtoMessage() {}
+
+func (x *MountProgress) ProtoReflect() protoreflect.Message {
+	mi := &file_collections_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MountProgress.ProtoReflect.Descriptor instead.
+func (*MountProgress) Descriptor() ([]byte, []int) {
+	return file_collections_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *MountProgress) GetFilePath() string {
+	if x != nil {
+		return x.FilePath
+	}
+	return ""
+}
+
+func (x *MountProgress) GetItemType() string {
+	if x != nil {
+		return x.ItemType
+	}
+	return ""
+}
+
+func (x *MountProgress) GetMethod() string {
+	if x != nil {
+		return x.Method
+	}
+	return ""
+}
+
+func (x *MountProgress) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *MountProgress) GetPathParams() []string {
+	if x != nil {
+		return x.PathParams
+	}
+	return nil
+}
+
+func (x *MountProgress) GetCached() bool {
+	if x != nil {
+		return x.Cached
+	}
+	return false
+}
+
+// MountError indicates an error occurred during mounting
+type MountError struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Message       string                 `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"` // Error message
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MountError) Reset() {
+	*x = MountError{}
+	mi := &file_collections_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MountError) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MountError) ProtoMessage() {}
+
+func (x *MountError) ProtoReflect() protoreflect.Message {
+	mi := &file_collections_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MountError.ProtoReflect.Descriptor instead.
+func (*MountError) Descriptor() ([]byte, []int) {
+	return file_collections_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *MountError) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+// MountComplete indicates mounting has finished
+type MountComplete struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	TotalFiles     int32                  `protobuf:"varint,1,opt,name=total_files,json=totalFiles,proto3" json:"total_files,omitempty"`             // Total number of files processed
+	CachedFiles    int32                  `protobuf:"varint,2,opt,name=cached_files,json=cachedFiles,proto3" json:"cached_files,omitempty"`          // Number of files loaded from cache
+	ProcessedFiles int32                  `protobuf:"varint,3,opt,name=processed_files,json=processedFiles,proto3" json:"processed_files,omitempty"` // Number of files newly processed
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *MountComplete) Reset() {
+	*x = MountComplete{}
+	mi := &file_collections_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MountComplete) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MountComplete) ProtoMessage() {}
+
+func (x *MountComplete) ProtoReflect() protoreflect.Message {
+	mi := &file_collections_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MountComplete.ProtoReflect.Descriptor instead.
+func (*MountComplete) Descriptor() ([]byte, []int) {
+	return file_collections_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *MountComplete) GetTotalFiles() int32 {
+	if x != nil {
+		return x.TotalFiles
+	}
+	return 0
+}
+
+func (x *MountComplete) GetCachedFiles() int32 {
+	if x != nil {
+		return x.CachedFiles
+	}
+	return 0
+}
+
+func (x *MountComplete) GetProcessedFiles() int32 {
+	if x != nil {
+		return x.ProcessedFiles
+	}
+	return 0
+}
+
 var File_collections_proto protoreflect.FileDescriptor
 
 const file_collections_proto_rawDesc = "" +
@@ -202,9 +537,33 @@ const file_collections_proto_rawDesc = "" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x18\n" +
 	"\aversion\x18\x04 \x01(\tR\aversion\x12\x18\n" +
 	"\asummary\x18\x05 \x01(\tR\asummary\x12\x18\n" +
-	"\abundled\x18\x06 \x01(\bR\abundled2n\n" +
+	"\abundled\x18\x06 \x01(\bR\abundled\"=\n" +
+	"\x16MountCollectionRequest\x12#\n" +
+	"\rcollection_id\x18\x01 \x01(\tR\fcollectionId\"\xbe\x01\n" +
+	"\x14MountCollectionEvent\x126\n" +
+	"\bprogress\x18\x01 \x01(\v2\x18.dellad.v1.MountProgressH\x00R\bprogress\x12-\n" +
+	"\x05error\x18\x02 \x01(\v2\x15.dellad.v1.MountErrorH\x00R\x05error\x126\n" +
+	"\bcomplete\x18\x03 \x01(\v2\x18.dellad.v1.MountCompleteH\x00R\bcompleteB\a\n" +
+	"\x05event\"\xac\x01\n" +
+	"\rMountProgress\x12\x1b\n" +
+	"\tfile_path\x18\x01 \x01(\tR\bfilePath\x12\x1b\n" +
+	"\titem_type\x18\x02 \x01(\tR\bitemType\x12\x16\n" +
+	"\x06method\x18\x03 \x01(\tR\x06method\x12\x10\n" +
+	"\x03url\x18\x04 \x01(\tR\x03url\x12\x1f\n" +
+	"\vpath_params\x18\x05 \x03(\tR\n" +
+	"pathParams\x12\x16\n" +
+	"\x06cached\x18\x06 \x01(\bR\x06cached\"&\n" +
+	"\n" +
+	"MountError\x12\x18\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage\"|\n" +
+	"\rMountComplete\x12\x1f\n" +
+	"\vtotal_files\x18\x01 \x01(\x05R\n" +
+	"totalFiles\x12!\n" +
+	"\fcached_files\x18\x02 \x01(\x05R\vcachedFiles\x12'\n" +
+	"\x0fprocessed_files\x18\x03 \x01(\x05R\x0eprocessedFiles2\xc7\x01\n" +
 	"\x12CollectionsService\x12X\n" +
-	"\x0fListCollections\x12!.dellad.v1.ListCollectionsRequest\x1a\".dellad.v1.ListCollectionsResponseB0Z.github.com/chirag-bruno/dellad/gen/proto/v1;v1b\x06proto3"
+	"\x0fListCollections\x12!.dellad.v1.ListCollectionsRequest\x1a\".dellad.v1.ListCollectionsResponse\x12W\n" +
+	"\x0fMountCollection\x12!.dellad.v1.MountCollectionRequest\x1a\x1f.dellad.v1.MountCollectionEvent0\x01B0Z.github.com/chirag-bruno/dellad/gen/proto/v1;v1b\x06proto3"
 
 var (
 	file_collections_proto_rawDescOnce sync.Once
@@ -218,21 +577,31 @@ func file_collections_proto_rawDescGZIP() []byte {
 	return file_collections_proto_rawDescData
 }
 
-var file_collections_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_collections_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_collections_proto_goTypes = []any{
 	(*ListCollectionsRequest)(nil),  // 0: dellad.v1.ListCollectionsRequest
 	(*ListCollectionsResponse)(nil), // 1: dellad.v1.ListCollectionsResponse
 	(*CollectionInfo)(nil),          // 2: dellad.v1.CollectionInfo
+	(*MountCollectionRequest)(nil),  // 3: dellad.v1.MountCollectionRequest
+	(*MountCollectionEvent)(nil),    // 4: dellad.v1.MountCollectionEvent
+	(*MountProgress)(nil),           // 5: dellad.v1.MountProgress
+	(*MountError)(nil),              // 6: dellad.v1.MountError
+	(*MountComplete)(nil),           // 7: dellad.v1.MountComplete
 }
 var file_collections_proto_depIdxs = []int32{
 	2, // 0: dellad.v1.ListCollectionsResponse.collections:type_name -> dellad.v1.CollectionInfo
-	0, // 1: dellad.v1.CollectionsService.ListCollections:input_type -> dellad.v1.ListCollectionsRequest
-	1, // 2: dellad.v1.CollectionsService.ListCollections:output_type -> dellad.v1.ListCollectionsResponse
-	2, // [2:3] is the sub-list for method output_type
-	1, // [1:2] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	5, // 1: dellad.v1.MountCollectionEvent.progress:type_name -> dellad.v1.MountProgress
+	6, // 2: dellad.v1.MountCollectionEvent.error:type_name -> dellad.v1.MountError
+	7, // 3: dellad.v1.MountCollectionEvent.complete:type_name -> dellad.v1.MountComplete
+	0, // 4: dellad.v1.CollectionsService.ListCollections:input_type -> dellad.v1.ListCollectionsRequest
+	3, // 5: dellad.v1.CollectionsService.MountCollection:input_type -> dellad.v1.MountCollectionRequest
+	1, // 6: dellad.v1.CollectionsService.ListCollections:output_type -> dellad.v1.ListCollectionsResponse
+	4, // 7: dellad.v1.CollectionsService.MountCollection:output_type -> dellad.v1.MountCollectionEvent
+	6, // [6:8] is the sub-list for method output_type
+	4, // [4:6] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_collections_proto_init() }
@@ -240,13 +609,18 @@ func file_collections_proto_init() {
 	if File_collections_proto != nil {
 		return
 	}
+	file_collections_proto_msgTypes[4].OneofWrappers = []any{
+		(*MountCollectionEvent_Progress)(nil),
+		(*MountCollectionEvent_Error)(nil),
+		(*MountCollectionEvent_Complete)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_collections_proto_rawDesc), len(file_collections_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

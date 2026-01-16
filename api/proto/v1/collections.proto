@@ -8,6 +8,9 @@ option go_package = "github.com/chirag-bruno/dellad/gen/proto/v1;v1";
 service CollectionsService {
   // ListCollections returns all registered collections
   rpc ListCollections(ListCollectionsRequest) returns (ListCollectionsResponse);
+  
+  // MountCollection mounts a collection, watches for file changes, and streams progress events
+  rpc MountCollection(MountCollectionRequest) returns (stream MountCollectionEvent);
 }
 
 // ListCollectionsRequest is an empty request for listing all collections
@@ -26,4 +29,40 @@ message CollectionInfo {
   string version = 4; // Collection version from info.version
   string summary = 5; // Collection summary from info.summary
   bool bundled = 6;   // Whether the collection is bundled
+}
+
+// MountCollectionRequest contains the collection ID to mount
+message MountCollectionRequest {
+  string collection_id = 1; // ID of the collection to mount
+}
+
+// MountCollectionEvent is a streaming event sent during collection mounting
+message MountCollectionEvent {
+  oneof event {
+    MountProgress progress = 1; // Progress update for a file
+    MountError error = 2;       // Error occurred during mounting
+    MountComplete complete = 3;  // Mounting completed successfully
+  }
+}
+
+// MountProgress indicates progress for processing a request file
+message MountProgress {
+  string file_path = 1;        // Relative path to the file from collection root
+  string item_type = 2;        // Type: "http", "graphql", "grpc", "websocket"
+  string method = 3;           // HTTP method (for http/graphql)
+  string url = 4;              // Request URL
+  repeated string path_params = 5; // Path parameters extracted from URL
+  bool cached = 6;             // Whether this was loaded from cache
+}
+
+// MountError indicates an error occurred during mounting
+message MountError {
+  string message = 1; // Error message
+}
+
+// MountComplete indicates mounting has finished
+message MountComplete {
+  int32 total_files = 1;    // Total number of files processed
+  int32 cached_files = 2;   // Number of files loaded from cache
+  int32 processed_files = 3; // Number of files newly processed
 }

@@ -48,3 +48,32 @@ func ListAllCollections(db *bbolt.DB) ([]CollectionRecord, error) {
 
 	return records, nil
 }
+
+// GetCollection retrieves a single collection record by ID
+func GetCollection(db *bbolt.DB, id string) (*CollectionRecord, error) {
+	var record *CollectionRecord
+	err := db.View(func(tx *bbolt.Tx) error {
+		bucket := tx.Bucket([]byte(collectionsBucket))
+		if bucket == nil {
+			return fmt.Errorf("collections bucket does not exist")
+		}
+
+		data := bucket.Get([]byte(id))
+		if data == nil {
+			return fmt.Errorf("collection with id %s not found", id)
+		}
+
+		var r CollectionRecord
+		if err := json.Unmarshal(data, &r); err != nil {
+			return fmt.Errorf("failed to unmarshal collection record: %w", err)
+		}
+		record = &r
+		return nil
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	return record, nil
+}

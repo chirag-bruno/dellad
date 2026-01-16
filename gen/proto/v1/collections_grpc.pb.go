@@ -20,6 +20,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	CollectionsService_ListCollections_FullMethodName = "/dellad.v1.CollectionsService/ListCollections"
+	CollectionsService_MountCollection_FullMethodName = "/dellad.v1.CollectionsService/MountCollection"
 )
 
 // CollectionsServiceClient is the client API for CollectionsService service.
@@ -30,6 +31,8 @@ const (
 type CollectionsServiceClient interface {
 	// ListCollections returns all registered collections
 	ListCollections(ctx context.Context, in *ListCollectionsRequest, opts ...grpc.CallOption) (*ListCollectionsResponse, error)
+	// MountCollection mounts a collection, watches for file changes, and streams progress events
+	MountCollection(ctx context.Context, in *MountCollectionRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[MountCollectionEvent], error)
 }
 
 type collectionsServiceClient struct {
@@ -50,6 +53,25 @@ func (c *collectionsServiceClient) ListCollections(ctx context.Context, in *List
 	return out, nil
 }
 
+func (c *collectionsServiceClient) MountCollection(ctx context.Context, in *MountCollectionRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[MountCollectionEvent], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &CollectionsService_ServiceDesc.Streams[0], CollectionsService_MountCollection_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[MountCollectionRequest, MountCollectionEvent]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type CollectionsService_MountCollectionClient = grpc.ServerStreamingClient[MountCollectionEvent]
+
 // CollectionsServiceServer is the server API for CollectionsService service.
 // All implementations must embed UnimplementedCollectionsServiceServer
 // for forward compatibility.
@@ -58,6 +80,8 @@ func (c *collectionsServiceClient) ListCollections(ctx context.Context, in *List
 type CollectionsServiceServer interface {
 	// ListCollections returns all registered collections
 	ListCollections(context.Context, *ListCollectionsRequest) (*ListCollectionsResponse, error)
+	// MountCollection mounts a collection, watches for file changes, and streams progress events
+	MountCollection(*MountCollectionRequest, grpc.ServerStreamingServer[MountCollectionEvent]) error
 	mustEmbedUnimplementedCollectionsServiceServer()
 }
 
@@ -70,6 +94,9 @@ type UnimplementedCollectionsServiceServer struct{}
 
 func (UnimplementedCollectionsServiceServer) ListCollections(context.Context, *ListCollectionsRequest) (*ListCollectionsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListCollections not implemented")
+}
+func (UnimplementedCollectionsServiceServer) MountCollection(*MountCollectionRequest, grpc.ServerStreamingServer[MountCollectionEvent]) error {
+	return status.Errorf(codes.Unimplemented, "method MountCollection not implemented")
 }
 func (UnimplementedCollectionsServiceServer) mustEmbedUnimplementedCollectionsServiceServer() {}
 func (UnimplementedCollectionsServiceServer) testEmbeddedByValue()                            {}
@@ -110,6 +137,17 @@ func _CollectionsService_ListCollections_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CollectionsService_MountCollection_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(MountCollectionRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(CollectionsServiceServer).MountCollection(m, &grpc.GenericServerStream[MountCollectionRequest, MountCollectionEvent]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type CollectionsService_MountCollectionServer = grpc.ServerStreamingServer[MountCollectionEvent]
+
 // CollectionsService_ServiceDesc is the grpc.ServiceDesc for CollectionsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -122,6 +160,12 @@ var CollectionsService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _CollectionsService_ListCollections_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "MountCollection",
+			Handler:       _CollectionsService_MountCollection_Handler,
+			ServerStreams: true,
+		},
+	},
 	Metadata: "collections.proto",
 }
