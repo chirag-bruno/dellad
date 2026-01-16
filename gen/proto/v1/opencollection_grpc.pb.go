@@ -7,7 +7,10 @@
 package v1
 
 import (
+	context "context"
 	grpc "google.golang.org/grpc"
+	codes "google.golang.org/grpc/codes"
+	status "google.golang.org/grpc/status"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -15,12 +18,19 @@ import (
 // Requires gRPC-Go v1.64.0 or later.
 const _ = grpc.SupportPackageIsVersion9
 
+const (
+	OpenCollectionService_LinkCollection_FullMethodName = "/dellad.v1.OpenCollectionService/LinkCollection"
+)
+
 // OpenCollectionServiceClient is the client API for OpenCollectionService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // OpenCollectionService provides methods for interacting with OpenCollection documents
 type OpenCollectionServiceClient interface {
+	// LinkCollection validates and registers an opencollection directory
+	// It checks for opencollection.yml/yaml, parses metadata, and stores it in the database
+	LinkCollection(ctx context.Context, in *LinkCollectionRequest, opts ...grpc.CallOption) (*LinkCollectionResponse, error)
 }
 
 type openCollectionServiceClient struct {
@@ -31,12 +41,25 @@ func NewOpenCollectionServiceClient(cc grpc.ClientConnInterface) OpenCollectionS
 	return &openCollectionServiceClient{cc}
 }
 
+func (c *openCollectionServiceClient) LinkCollection(ctx context.Context, in *LinkCollectionRequest, opts ...grpc.CallOption) (*LinkCollectionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LinkCollectionResponse)
+	err := c.cc.Invoke(ctx, OpenCollectionService_LinkCollection_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // OpenCollectionServiceServer is the server API for OpenCollectionService service.
 // All implementations must embed UnimplementedOpenCollectionServiceServer
 // for forward compatibility.
 //
 // OpenCollectionService provides methods for interacting with OpenCollection documents
 type OpenCollectionServiceServer interface {
+	// LinkCollection validates and registers an opencollection directory
+	// It checks for opencollection.yml/yaml, parses metadata, and stores it in the database
+	LinkCollection(context.Context, *LinkCollectionRequest) (*LinkCollectionResponse, error)
 	mustEmbedUnimplementedOpenCollectionServiceServer()
 }
 
@@ -47,6 +70,9 @@ type OpenCollectionServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedOpenCollectionServiceServer struct{}
 
+func (UnimplementedOpenCollectionServiceServer) LinkCollection(context.Context, *LinkCollectionRequest) (*LinkCollectionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method LinkCollection not implemented")
+}
 func (UnimplementedOpenCollectionServiceServer) mustEmbedUnimplementedOpenCollectionServiceServer() {}
 func (UnimplementedOpenCollectionServiceServer) testEmbeddedByValue()                               {}
 
@@ -68,13 +94,36 @@ func RegisterOpenCollectionServiceServer(s grpc.ServiceRegistrar, srv OpenCollec
 	s.RegisterService(&OpenCollectionService_ServiceDesc, srv)
 }
 
+func _OpenCollectionService_LinkCollection_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LinkCollectionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpenCollectionServiceServer).LinkCollection(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OpenCollectionService_LinkCollection_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpenCollectionServiceServer).LinkCollection(ctx, req.(*LinkCollectionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // OpenCollectionService_ServiceDesc is the grpc.ServiceDesc for OpenCollectionService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var OpenCollectionService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "dellad.v1.OpenCollectionService",
 	HandlerType: (*OpenCollectionServiceServer)(nil),
-	Methods:     []grpc.MethodDesc{},
-	Streams:     []grpc.StreamDesc{},
-	Metadata:    "opencollection.proto",
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "LinkCollection",
+			Handler:    _OpenCollectionService_LinkCollection_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "opencollection.proto",
 }
