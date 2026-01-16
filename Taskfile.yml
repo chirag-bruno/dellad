@@ -1,0 +1,154 @@
+version: '3'
+
+vars:
+  PROTO_DIR: api/proto
+  GEN_DIR: gen/proto
+  MODULE: github.com/chirag-bruno/dellad
+  VERSIONS:
+    - v1
+    # - v2
+    # - v3
+
+tasks:
+  generate:
+    desc: Generate Go code from all versioned .proto files
+    cmds:
+      - task: ensure-dirs
+      - echo "Generating Go code from versioned .proto files..."
+      - for:
+          var: VERSIONS
+        task: generate:version
+        vars:
+          VERSION: "{{.ITEM}}"
+      - echo "✅ Generated Go code in {{.GEN_DIR}}/"
+
+  ensure-dirs:
+    desc: Ensure required directories exist
+    internal: true
+    cmds:
+      - mkdir -p {{.PROTO_DIR}}
+      - mkdir -p {{.GEN_DIR}}
+    status:
+      - test -d {{.PROTO_DIR}}
+      - test -d {{.GEN_DIR}}
+
+  "generate:version":
+    desc: Generate Go code for a specific version
+    label: "generate:{{.VERSION}}"
+    vars:
+      VERSION: "{{.VERSION}}"
+      VERSION_DIR: "{{.PROTO_DIR}}/{{.VERSION}}"
+      OUTPUT_DIR: "{{.GEN_DIR}}/{{.VERSION}}"
+    requires:
+      vars:
+        - VERSION
+    sources:
+      - "{{.VERSION_DIR}}/*.proto"
+    generates:
+      - "{{.OUTPUT_DIR}}/*.pb.go"
+      - "{{.OUTPUT_DIR}}/*_grpc.pb.go"
+    cmds:
+      - echo "📦 Generating Go code for version {{.VERSION}}"
+      - mkdir -p {{.OUTPUT_DIR}}
+      - task: "protoc:run"
+        vars:
+          VERSION: "{{.VERSION}}"
+          VERSION_DIR: "{{.VERSION_DIR}}"
+          OUTPUT_DIR: "{{.OUTPUT_DIR}}"
+      - echo "✅ Generated Go code for version {{.VERSION}}"
+
+  "protoc:run":
+    desc: Execute protoc for a version directory
+    internal: true
+    vars:
+      VERSION: "{{.VERSION}}"
+      VERSION_DIR: "{{.VERSION_DIR}}"
+      OUTPUT_DIR: "{{.OUTPUT_DIR}}"
+    dir: "{{.VERSION_DIR}}"
+    cmds:
+      - |
+        protoc \
+          --proto_path=. \
+          --go_out=../../../{{.OUTPUT_DIR}} \
+          --go_opt=paths=source_relative \
+          --go-grpc_out=../../../{{.OUTPUT_DIR}} \
+          --go-grpc_opt=paths=source_relative \
+          *.proto
+
+  "generate:watch":
+    desc: Watch for changes in versioned proto files and regenerate automatically
+    watch: true
+    sources:
+      - "{{.PROTO_DIR}}/v*/**/*.proto"
+    cmds:
+      - echo "🔄 Detected changes in proto files, regenerating..."
+      - task: generate
+
+  clean:
+    desc: Remove generated Go code
+    cmds:
+      - for:
+          var: VERSIONS
+        cmd: rm -rf {{.GEN_DIR}}/{{.ITEM}}
+      - echo "✅ Cleaned generated files"
+    status:
+      - test ! -d {{.GEN_DIR}}
+
+  "proto:check":
+    desc: Check if all versioned proto files are valid
+    cmds:
+      - echo "Validating versioned .proto files..."
+      - for:
+          var: VERSIONS
+        task: "proto:check:version"
+        vars:
+          VERSION: "{{.ITEM}}"
+      - echo "✅ All proto files are valid"
+
+  "proto:check:version":
+    desc: Check proto files for a specific version
+    internal: true
+    vars:
+      VERSION: "{{.VERSION}}"
+      VERSION_DIR: "{{.PROTO_DIR}}/{{.VERSION}}"
+    requires:
+      vars:
+        - VERSION
+    dir: "{{.VERSION_DIR}}"
+    cmds:
+      - echo "  Checking version {{.VERSION}}"
+      - protoc --proto_path=. *.proto --descriptor_set_out=/dev/null
+
+  "generate:v1":
+    desc: Generate Go code for v1
+    cmds:
+      - task: "generate:version"
+        vars:
+          VERSION: v1
+
+  build:
+    desc: Build the Go application
+    deps:
+      - generate
+    cmds:
+      - go build -o bin/dellad ./cmd/dellad
+    sources:
+      - "**/*.go"
+      - go.mod
+      - go.sum
+    generates:
+      - bin/dellad
+
+  run:
+    desc: Run the application
+    deps:
+      - generate
+    cmds:
+      - go run ./cmd/dellad
+
+  test:
+    desc: Run tests
+    deps:
+      - generate
+    cmds:
+      - go test -v ./...

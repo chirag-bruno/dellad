@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package dellad.v1;
+
+option go_package = "github.com/chirag-bruno/dellad/gen/proto/v1;v1";
+
+// RootService provides basic daemon operations
+service RootService {
+  // GetVersion returns the version string of dellad
+  rpc GetVersion(GetVersionRequest) returns (GetVersionResponse);
+  
+  // Health returns the health status of the daemon
+  rpc Health(HealthRequest) returns (HealthResponse);
+}
+
+// GetVersionRequest is an empty request for getting version information
+message GetVersionRequest {}
+
+// GetVersionResponse contains version information
+message GetVersionResponse {
+  string version = 1;  // Version string (e.g., "1.0.0")
+}
+
+// HealthRequest is an empty request for health check
+message HealthRequest {}
+
+// HealthResponse contains health status
+message HealthResponse {
+  bool healthy = 1;  // Whether the daemon is healthy
+}

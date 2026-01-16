@@ -1,0 +1,10 @@
+syntax = "proto3";
+
+package dellad.v1;
+
+option go_package = "github.com/chirag-bruno/dellad/gen/proto/v1;v1";
+
+// EventsService provides methods for streaming events
+service EventsService {
+  // Service methods will be added here
+}

@@ -1,0 +1,10 @@
+syntax = "proto3";
+
+package dellad.v1;
+
+option go_package = "github.com/chirag-bruno/dellad/gen/proto/v1;v1";
+
+// ScenariosService provides methods for managing scenarios
+service ScenariosService {
+  // Service methods will be added here
+}
