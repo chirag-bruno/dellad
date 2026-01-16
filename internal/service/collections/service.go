@@ -226,6 +226,52 @@ func (s *Service) MountCollection(req *v1.MountCollectionRequest, stream v1.Coll
 	return nil
 }
 
+// GlobalSearch searches across all mounted collections by URL, name (file path), and method
+// Uses a single search term that matches against any of these fields
+func (s *Service) GlobalSearch(ctx context.Context, req *v1.GlobalSearchRequest) (*v1.GlobalSearchResponse, error) {
+	// Validate search term
+	if req.SearchTerm == "" {
+		return &v1.GlobalSearchResponse{
+			Items: []*v1.SearchResult{},
+		}, nil
+	}
+
+	// Get all metadata from cache
+	allMetadata, err := collectionsinternal.ListAllMetadata(s.db)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to list metadata: %v", err)
+	}
+
+	// Normalize search term for case-insensitive matching
+	searchTermLower := strings.ToLower(req.SearchTerm)
+
+	// Filter results - match if search term appears in URL, path, or method
+	var results []*v1.SearchResult
+	for _, metadata := range allMetadata {
+		// Check if search term matches in any field
+		matchesURL := strings.Contains(strings.ToLower(metadata.URL), searchTermLower)
+		matchesPath := strings.Contains(strings.ToLower(metadata.Path), searchTermLower)
+		matchesMethod := strings.Contains(strings.ToLower(metadata.Method), searchTermLower)
+
+		if matchesURL || matchesPath || matchesMethod {
+			results = append(results, &v1.SearchResult{
+				CollectionId: metadata.CollectionID,
+				FilePath:     metadata.Path,
+				ItemType:     metadata.Type,
+				Method:       metadata.Method,
+				Url:          metadata.URL,
+				PathParams:   metadata.PathParams,
+			})
+		}
+	}
+
+	log.Printf("GlobalSearch: Found %d results for search term '%s'", len(results), req.SearchTerm)
+
+	return &v1.GlobalSearchResponse{
+		Items: results,
+	}, nil
+}
+
 // scanRequestFiles scans a directory for request files, excluding .della
 func (s *Service) scanRequestFiles(rootPath string) ([]string, error) {
 	var requestFiles []string

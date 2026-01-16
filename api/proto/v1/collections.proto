@@ -11,6 +11,9 @@ service CollectionsService {
   
   // MountCollection mounts a collection, watches for file changes, and streams progress events
   rpc MountCollection(MountCollectionRequest) returns (stream MountCollectionEvent);
+  
+  // GlobalSearch searches across all mounted collections by URL, name (file path), and method
+  rpc GlobalSearch(GlobalSearchRequest) returns (GlobalSearchResponse);
 }
 
 // ListCollectionsRequest is an empty request for listing all collections
@@ -65,4 +68,24 @@ message MountComplete {
   int32 total_files = 1;    // Total number of files processed
   int32 cached_files = 2;   // Number of files loaded from cache
   int32 processed_files = 3; // Number of files newly processed
+}
+
+// GlobalSearchRequest contains search criteria
+message GlobalSearchRequest {
+  string search_term = 1; // Search term to match against URL, file path/name, and method (partial match, case-insensitive)
+}
+
+// GlobalSearchResponse contains matching items
+message GlobalSearchResponse {
+  repeated SearchResult items = 1;
+}
+
+// SearchResult represents a matching item from the search
+message SearchResult {
+  string collection_id = 1;   // ID of the collection containing this item
+  string file_path = 2;       // Relative path to the file from collection root
+  string item_type = 3;       // Type: "http", "graphql", "grpc", "websocket"
+  string method = 4;          // HTTP method (for http/graphql)
+  string url = 5;             // Request URL
+  repeated string path_params = 6; // Path parameters extracted from URL
 }

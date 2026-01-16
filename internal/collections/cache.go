@@ -12,13 +12,13 @@ const cacheBucket = "collection_cache"
 
 // ItemMetadata represents cached metadata for a request item
 type ItemMetadata struct {
-	Path       string    `json:"path"`        // Relative path from collection root
-	Type       string    `json:"type"`        // "http", "graphql", "grpc", "websocket"
-	Method     string    `json:"method"`      // HTTP method (for http/graphql)
-	URL        string    `json:"url"`         // Request URL
-	PathParams []string  `json:"path_params"` // Path parameters
-	MTime      time.Time `json:"mtime"`       // File modification time
-	CollectionID string  `json:"collection_id"` // Collection ID
+	Path         string    `json:"path"`          // Relative path from collection root
+	Type         string    `json:"type"`          // "http", "graphql", "grpc", "websocket"
+	Method       string    `json:"method"`        // HTTP method (for http/graphql)
+	URL          string    `json:"url"`           // Request URL
+	PathParams   []string  `json:"path_params"`   // Path parameters
+	MTime        time.Time `json:"mtime"`         // File modification time
+	CollectionID string    `json:"collection_id"` // Collection ID
 }
 
 // StoreItemMetadata stores item metadata in the cache
@@ -101,6 +101,33 @@ func ListCollectionMetadata(db *bbolt.DB, collectionID string) ([]*ItemMetadata,
 			metadataList = append(metadataList, &m)
 		}
 		return nil
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	return metadataList, nil
+}
+
+// ListAllMetadata lists all metadata across all collections
+// TODO: This can be firther optimized by not using for loop
+func ListAllMetadata(db *bbolt.DB) ([]*ItemMetadata, error) {
+	var metadataList []*ItemMetadata
+	err := db.View(func(tx *bbolt.Tx) error {
+		bucket := tx.Bucket([]byte(cacheBucket))
+		if bucket == nil {
+			return nil // Bucket doesn't exist, return empty list
+		}
+
+		return bucket.ForEach(func(k, v []byte) error {
+			var m ItemMetadata
+			if err := json.Unmarshal(v, &m); err != nil {
+				return fmt.Errorf("failed to unmarshal metadata: %w", err)
+			}
+			metadataList = append(metadataList, &m)
+			return nil
+		})
 	})
 
 	if err != nil {

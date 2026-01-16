@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	CollectionsService_ListCollections_FullMethodName = "/dellad.v1.CollectionsService/ListCollections"
 	CollectionsService_MountCollection_FullMethodName = "/dellad.v1.CollectionsService/MountCollection"
+	CollectionsService_GlobalSearch_FullMethodName    = "/dellad.v1.CollectionsService/GlobalSearch"
 )
 
 // CollectionsServiceClient is the client API for CollectionsService service.
@@ -33,6 +34,8 @@ type CollectionsServiceClient interface {
 	ListCollections(ctx context.Context, in *ListCollectionsRequest, opts ...grpc.CallOption) (*ListCollectionsResponse, error)
 	// MountCollection mounts a collection, watches for file changes, and streams progress events
 	MountCollection(ctx context.Context, in *MountCollectionRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[MountCollectionEvent], error)
+	// GlobalSearch searches across all mounted collections by URL, name (file path), and method
+	GlobalSearch(ctx context.Context, in *GlobalSearchRequest, opts ...grpc.CallOption) (*GlobalSearchResponse, error)
 }
 
 type collectionsServiceClient struct {
@@ -72,6 +75,16 @@ func (c *collectionsServiceClient) MountCollection(ctx context.Context, in *Moun
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type CollectionsService_MountCollectionClient = grpc.ServerStreamingClient[MountCollectionEvent]
 
+func (c *collectionsServiceClient) GlobalSearch(ctx context.Context, in *GlobalSearchRequest, opts ...grpc.CallOption) (*GlobalSearchResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GlobalSearchResponse)
+	err := c.cc.Invoke(ctx, CollectionsService_GlobalSearch_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CollectionsServiceServer is the server API for CollectionsService service.
 // All implementations must embed UnimplementedCollectionsServiceServer
 // for forward compatibility.
@@ -82,6 +95,8 @@ type CollectionsServiceServer interface {
 	ListCollections(context.Context, *ListCollectionsRequest) (*ListCollectionsResponse, error)
 	// MountCollection mounts a collection, watches for file changes, and streams progress events
 	MountCollection(*MountCollectionRequest, grpc.ServerStreamingServer[MountCollectionEvent]) error
+	// GlobalSearch searches across all mounted collections by URL, name (file path), and method
+	GlobalSearch(context.Context, *GlobalSearchRequest) (*GlobalSearchResponse, error)
 	mustEmbedUnimplementedCollectionsServiceServer()
 }
 
@@ -97,6 +112,9 @@ func (UnimplementedCollectionsServiceServer) ListCollections(context.Context, *L
 }
 func (UnimplementedCollectionsServiceServer) MountCollection(*MountCollectionRequest, grpc.ServerStreamingServer[MountCollectionEvent]) error {
 	return status.Errorf(codes.Unimplemented, "method MountCollection not implemented")
+}
+func (UnimplementedCollectionsServiceServer) GlobalSearch(context.Context, *GlobalSearchRequest) (*GlobalSearchResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GlobalSearch not implemented")
 }
 func (UnimplementedCollectionsServiceServer) mustEmbedUnimplementedCollectionsServiceServer() {}
 func (UnimplementedCollectionsServiceServer) testEmbeddedByValue()                            {}
@@ -148,6 +166,24 @@ func _CollectionsService_MountCollection_Handler(srv interface{}, stream grpc.Se
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type CollectionsService_MountCollectionServer = grpc.ServerStreamingServer[MountCollectionEvent]
 
+func _CollectionsService_GlobalSearch_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GlobalSearchRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CollectionsServiceServer).GlobalSearch(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CollectionsService_GlobalSearch_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CollectionsServiceServer).GlobalSearch(ctx, req.(*GlobalSearchRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CollectionsService_ServiceDesc is the grpc.ServiceDesc for CollectionsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -158,6 +194,10 @@ var CollectionsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListCollections",
 			Handler:    _CollectionsService_ListCollections_Handler,
+		},
+		{
+			MethodName: "GlobalSearch",
+			Handler:    _CollectionsService_GlobalSearch_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

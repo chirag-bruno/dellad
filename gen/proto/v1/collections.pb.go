@@ -523,6 +523,181 @@ func (x *MountComplete) GetProcessedFiles() int32 {
 	return 0
 }
 
+// GlobalSearchRequest contains search criteria
+type GlobalSearchRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SearchTerm    string                 `protobuf:"bytes,1,opt,name=search_term,json=searchTerm,proto3" json:"search_term,omitempty"` // Search term to match against URL, file path/name, and method (partial match, case-insensitive)
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GlobalSearchRequest) Reset() {
+	*x = GlobalSearchRequest{}
+	mi := &file_collections_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GlobalSearchRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GlobalSearchRequest) ProtoMessage() {}
+
+func (x *GlobalSearchRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_collections_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GlobalSearchRequest.ProtoReflect.Descriptor instead.
+func (*GlobalSearchRequest) Descriptor() ([]byte, []int) {
+	return file_collections_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *GlobalSearchRequest) GetSearchTerm() string {
+	if x != nil {
+		return x.SearchTerm
+	}
+	return ""
+}
+
+// GlobalSearchResponse contains matching items
+type GlobalSearchResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*SearchResult        `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GlobalSearchResponse) Reset() {
+	*x = GlobalSearchResponse{}
+	mi := &file_collections_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GlobalSearchResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GlobalSearchResponse) ProtoMessage() {}
+
+func (x *GlobalSearchResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_collections_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GlobalSearchResponse.ProtoReflect.Descriptor instead.
+func (*GlobalSearchResponse) Descriptor() ([]byte, []int) {
+	return file_collections_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *GlobalSearchResponse) GetItems() []*SearchResult {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+// SearchResult represents a matching item from the search
+type SearchResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CollectionId  string                 `protobuf:"bytes,1,opt,name=collection_id,json=collectionId,proto3" json:"collection_id,omitempty"` // ID of the collection containing this item
+	FilePath      string                 `protobuf:"bytes,2,opt,name=file_path,json=filePath,proto3" json:"file_path,omitempty"`             // Relative path to the file from collection root
+	ItemType      string                 `protobuf:"bytes,3,opt,name=item_type,json=itemType,proto3" json:"item_type,omitempty"`             // Type: "http", "graphql", "grpc", "websocket"
+	Method        string                 `protobuf:"bytes,4,opt,name=method,proto3" json:"method,omitempty"`                                 // HTTP method (for http/graphql)
+	Url           string                 `protobuf:"bytes,5,opt,name=url,proto3" json:"url,omitempty"`                                       // Request URL
+	PathParams    []string               `protobuf:"bytes,6,rep,name=path_params,json=pathParams,proto3" json:"path_params,omitempty"`       // Path parameters extracted from URL
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchResult) Reset() {
+	*x = SearchResult{}
+	mi := &file_collections_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchResult) ProtoMessage() {}
+
+func (x *SearchResult) ProtoReflect() protoreflect.Message {
+	mi := &file_collections_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchResult.ProtoReflect.Descriptor instead.
+func (*SearchResult) Descriptor() ([]byte, []int) {
+	return file_collections_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *SearchResult) GetCollectionId() string {
+	if x != nil {
+		return x.CollectionId
+	}
+	return ""
+}
+
+func (x *SearchResult) GetFilePath() string {
+	if x != nil {
+		return x.FilePath
+	}
+	return ""
+}
+
+func (x *SearchResult) GetItemType() string {
+	if x != nil {
+		return x.ItemType
+	}
+	return ""
+}
+
+func (x *SearchResult) GetMethod() string {
+	if x != nil {
+		return x.Method
+	}
+	return ""
+}
+
+func (x *SearchResult) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *SearchResult) GetPathParams() []string {
+	if x != nil {
+		return x.PathParams
+	}
+	return nil
+}
+
 var File_collections_proto protoreflect.FileDescriptor
 
 const file_collections_proto_rawDesc = "" +
@@ -560,10 +735,24 @@ const file_collections_proto_rawDesc = "" +
 	"\vtotal_files\x18\x01 \x01(\x05R\n" +
 	"totalFiles\x12!\n" +
 	"\fcached_files\x18\x02 \x01(\x05R\vcachedFiles\x12'\n" +
-	"\x0fprocessed_files\x18\x03 \x01(\x05R\x0eprocessedFiles2\xc7\x01\n" +
+	"\x0fprocessed_files\x18\x03 \x01(\x05R\x0eprocessedFiles\"6\n" +
+	"\x13GlobalSearchRequest\x12\x1f\n" +
+	"\vsearch_term\x18\x01 \x01(\tR\n" +
+	"searchTerm\"E\n" +
+	"\x14GlobalSearchResponse\x12-\n" +
+	"\x05items\x18\x01 \x03(\v2\x17.dellad.v1.SearchResultR\x05items\"\xb8\x01\n" +
+	"\fSearchResult\x12#\n" +
+	"\rcollection_id\x18\x01 \x01(\tR\fcollectionId\x12\x1b\n" +
+	"\tfile_path\x18\x02 \x01(\tR\bfilePath\x12\x1b\n" +
+	"\titem_type\x18\x03 \x01(\tR\bitemType\x12\x16\n" +
+	"\x06method\x18\x04 \x01(\tR\x06method\x12\x10\n" +
+	"\x03url\x18\x05 \x01(\tR\x03url\x12\x1f\n" +
+	"\vpath_params\x18\x06 \x03(\tR\n" +
+	"pathParams2\x98\x02\n" +
 	"\x12CollectionsService\x12X\n" +
 	"\x0fListCollections\x12!.dellad.v1.ListCollectionsRequest\x1a\".dellad.v1.ListCollectionsResponse\x12W\n" +
-	"\x0fMountCollection\x12!.dellad.v1.MountCollectionRequest\x1a\x1f.dellad.v1.MountCollectionEvent0\x01B0Z.github.com/chirag-bruno/dellad/gen/proto/v1;v1b\x06proto3"
+	"\x0fMountCollection\x12!.dellad.v1.MountCollectionRequest\x1a\x1f.dellad.v1.MountCollectionEvent0\x01\x12O\n" +
+	"\fGlobalSearch\x12\x1e.dellad.v1.GlobalSearchRequest\x1a\x1f.dellad.v1.GlobalSearchResponseB0Z.github.com/chirag-bruno/dellad/gen/proto/v1;v1b\x06proto3"
 
 var (
 	file_collections_proto_rawDescOnce sync.Once
@@ -577,7 +766,7 @@ func file_collections_proto_rawDescGZIP() []byte {
 	return file_collections_proto_rawDescData
 }
 
-var file_collections_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_collections_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_collections_proto_goTypes = []any{
 	(*ListCollectionsRequest)(nil),  // 0: dellad.v1.ListCollectionsRequest
 	(*ListCollectionsResponse)(nil), // 1: dellad.v1.ListCollectionsResponse
@@ -587,21 +776,27 @@ var file_collections_proto_goTypes = []any{
 	(*MountProgress)(nil),           // 5: dellad.v1.MountProgress
 	(*MountError)(nil),              // 6: dellad.v1.MountError
 	(*MountComplete)(nil),           // 7: dellad.v1.MountComplete
+	(*GlobalSearchRequest)(nil),     // 8: dellad.v1.GlobalSearchRequest
+	(*GlobalSearchResponse)(nil),    // 9: dellad.v1.GlobalSearchResponse
+	(*SearchResult)(nil),            // 10: dellad.v1.SearchResult
 }
 var file_collections_proto_depIdxs = []int32{
-	2, // 0: dellad.v1.ListCollectionsResponse.collections:type_name -> dellad.v1.CollectionInfo
-	5, // 1: dellad.v1.MountCollectionEvent.progress:type_name -> dellad.v1.MountProgress
-	6, // 2: dellad.v1.MountCollectionEvent.error:type_name -> dellad.v1.MountError
-	7, // 3: dellad.v1.MountCollectionEvent.complete:type_name -> dellad.v1.MountComplete
-	0, // 4: dellad.v1.CollectionsService.ListCollections:input_type -> dellad.v1.ListCollectionsRequest
-	3, // 5: dellad.v1.CollectionsService.MountCollection:input_type -> dellad.v1.MountCollectionRequest
-	1, // 6: dellad.v1.CollectionsService.ListCollections:output_type -> dellad.v1.ListCollectionsResponse
-	4, // 7: dellad.v1.CollectionsService.MountCollection:output_type -> dellad.v1.MountCollectionEvent
-	6, // [6:8] is the sub-list for method output_type
-	4, // [4:6] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	2,  // 0: dellad.v1.ListCollectionsResponse.collections:type_name -> dellad.v1.CollectionInfo
+	5,  // 1: dellad.v1.MountCollectionEvent.progress:type_name -> dellad.v1.MountProgress
+	6,  // 2: dellad.v1.MountCollectionEvent.error:type_name -> dellad.v1.MountError
+	7,  // 3: dellad.v1.MountCollectionEvent.complete:type_name -> dellad.v1.MountComplete
+	10, // 4: dellad.v1.GlobalSearchResponse.items:type_name -> dellad.v1.SearchResult
+	0,  // 5: dellad.v1.CollectionsService.ListCollections:input_type -> dellad.v1.ListCollectionsRequest
+	3,  // 6: dellad.v1.CollectionsService.MountCollection:input_type -> dellad.v1.MountCollectionRequest
+	8,  // 7: dellad.v1.CollectionsService.GlobalSearch:input_type -> dellad.v1.GlobalSearchRequest
+	1,  // 8: dellad.v1.CollectionsService.ListCollections:output_type -> dellad.v1.ListCollectionsResponse
+	4,  // 9: dellad.v1.CollectionsService.MountCollection:output_type -> dellad.v1.MountCollectionEvent
+	9,  // 10: dellad.v1.CollectionsService.GlobalSearch:output_type -> dellad.v1.GlobalSearchResponse
+	8,  // [8:11] is the sub-list for method output_type
+	5,  // [5:8] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_collections_proto_init() }
@@ -620,7 +815,7 @@ func file_collections_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_collections_proto_rawDesc), len(file_collections_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
