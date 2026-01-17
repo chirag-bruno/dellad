@@ -68,13 +68,14 @@ message MountCollectionEvent {
   }
 }
 
-// MountProgress indicates progress for processing a request file
+// MountProgress indicates progress for processing a file
 message MountProgress {
   string file_path = 1;        // Relative path to the file from collection root
-  string item_type = 2;        // Type: "http", "graphql", "grpc", "websocket"
-  string method = 3;           // HTTP method (for http/graphql)
-  string url = 4;              // Request URL
-  repeated string path_params = 5; // Path parameters extracted from URL
+  string file_category = 7;    // Category: "collection", "folder", "request", "environment"
+  string item_type = 2;        // Type: "http", "graphql", "grpc", "websocket" (for requests, empty for other categories)
+  string method = 3;           // HTTP method (for http/graphql requests)
+  string url = 4;              // Request URL (for requests)
+  repeated string path_params = 5; // Path parameters extracted from URL (for requests)
   bool cached = 6;             // Whether this was loaded from cache
 }
 
@@ -104,8 +105,9 @@ message GlobalSearchResponse {
 message SearchResult {
   string collection_id = 1;   // ID of the collection containing this item
   string file_path = 2;       // Relative path to the file from collection root
-  string item_type = 3;       // Type: "http", "graphql", "grpc", "websocket"
-  string method = 4;          // HTTP method (for http/graphql)
-  string url = 5;             // Request URL
-  repeated string path_params = 6; // Path parameters extracted from URL
+  string file_category = 7;   // Category: "collection", "folder", "request", "environment"
+  string item_type = 3;       // Type: "http", "graphql", "grpc", "websocket" (for requests)
+  string method = 4;          // HTTP method (for http/graphql requests)
+  string url = 5;             // Request URL (for requests)
+  repeated string path_params = 6; // Path parameters extracted from URL (for requests)
 }

@@ -478,15 +478,16 @@ func (*MountCollectionEvent_Error) isMountCollectionEvent_Event() {}
 
 func (*MountCollectionEvent_Complete) isMountCollectionEvent_Event() {}
 
-// MountProgress indicates progress for processing a request file
+// MountProgress indicates progress for processing a file
 type MountProgress struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	FilePath      string                 `protobuf:"bytes,1,opt,name=file_path,json=filePath,proto3" json:"file_path,omitempty"`       // Relative path to the file from collection root
-	ItemType      string                 `protobuf:"bytes,2,opt,name=item_type,json=itemType,proto3" json:"item_type,omitempty"`       // Type: "http", "graphql", "grpc", "websocket"
-	Method        string                 `protobuf:"bytes,3,opt,name=method,proto3" json:"method,omitempty"`                           // HTTP method (for http/graphql)
-	Url           string                 `protobuf:"bytes,4,opt,name=url,proto3" json:"url,omitempty"`                                 // Request URL
-	PathParams    []string               `protobuf:"bytes,5,rep,name=path_params,json=pathParams,proto3" json:"path_params,omitempty"` // Path parameters extracted from URL
-	Cached        bool                   `protobuf:"varint,6,opt,name=cached,proto3" json:"cached,omitempty"`                          // Whether this was loaded from cache
+	FilePath      string                 `protobuf:"bytes,1,opt,name=file_path,json=filePath,proto3" json:"file_path,omitempty"`             // Relative path to the file from collection root
+	FileCategory  string                 `protobuf:"bytes,7,opt,name=file_category,json=fileCategory,proto3" json:"file_category,omitempty"` // Category: "collection", "folder", "request", "environment"
+	ItemType      string                 `protobuf:"bytes,2,opt,name=item_type,json=itemType,proto3" json:"item_type,omitempty"`             // Type: "http", "graphql", "grpc", "websocket" (for requests, empty for other categories)
+	Method        string                 `protobuf:"bytes,3,opt,name=method,proto3" json:"method,omitempty"`                                 // HTTP method (for http/graphql requests)
+	Url           string                 `protobuf:"bytes,4,opt,name=url,proto3" json:"url,omitempty"`                                       // Request URL (for requests)
+	PathParams    []string               `protobuf:"bytes,5,rep,name=path_params,json=pathParams,proto3" json:"path_params,omitempty"`       // Path parameters extracted from URL (for requests)
+	Cached        bool                   `protobuf:"varint,6,opt,name=cached,proto3" json:"cached,omitempty"`                                // Whether this was loaded from cache
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -524,6 +525,13 @@ func (*MountProgress) Descriptor() ([]byte, []int) {
 func (x *MountProgress) GetFilePath() string {
 	if x != nil {
 		return x.FilePath
+	}
+	return ""
+}
+
+func (x *MountProgress) GetFileCategory() string {
+	if x != nil {
+		return x.FileCategory
 	}
 	return ""
 }
@@ -764,10 +772,11 @@ type SearchResult struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CollectionId  string                 `protobuf:"bytes,1,opt,name=collection_id,json=collectionId,proto3" json:"collection_id,omitempty"` // ID of the collection containing this item
 	FilePath      string                 `protobuf:"bytes,2,opt,name=file_path,json=filePath,proto3" json:"file_path,omitempty"`             // Relative path to the file from collection root
-	ItemType      string                 `protobuf:"bytes,3,opt,name=item_type,json=itemType,proto3" json:"item_type,omitempty"`             // Type: "http", "graphql", "grpc", "websocket"
-	Method        string                 `protobuf:"bytes,4,opt,name=method,proto3" json:"method,omitempty"`                                 // HTTP method (for http/graphql)
-	Url           string                 `protobuf:"bytes,5,opt,name=url,proto3" json:"url,omitempty"`                                       // Request URL
-	PathParams    []string               `protobuf:"bytes,6,rep,name=path_params,json=pathParams,proto3" json:"path_params,omitempty"`       // Path parameters extracted from URL
+	FileCategory  string                 `protobuf:"bytes,7,opt,name=file_category,json=fileCategory,proto3" json:"file_category,omitempty"` // Category: "collection", "folder", "request", "environment"
+	ItemType      string                 `protobuf:"bytes,3,opt,name=item_type,json=itemType,proto3" json:"item_type,omitempty"`             // Type: "http", "graphql", "grpc", "websocket" (for requests)
+	Method        string                 `protobuf:"bytes,4,opt,name=method,proto3" json:"method,omitempty"`                                 // HTTP method (for http/graphql requests)
+	Url           string                 `protobuf:"bytes,5,opt,name=url,proto3" json:"url,omitempty"`                                       // Request URL (for requests)
+	PathParams    []string               `protobuf:"bytes,6,rep,name=path_params,json=pathParams,proto3" json:"path_params,omitempty"`       // Path parameters extracted from URL (for requests)
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -812,6 +821,13 @@ func (x *SearchResult) GetCollectionId() string {
 func (x *SearchResult) GetFilePath() string {
 	if x != nil {
 		return x.FilePath
+	}
+	return ""
+}
+
+func (x *SearchResult) GetFileCategory() string {
+	if x != nil {
+		return x.FileCategory
 	}
 	return ""
 }
@@ -876,9 +892,10 @@ const file_collections_proto_rawDesc = "" +
 	"\bprogress\x18\x01 \x01(\v2\x18.dellad.v1.MountProgressH\x00R\bprogress\x12-\n" +
 	"\x05error\x18\x02 \x01(\v2\x15.dellad.v1.MountErrorH\x00R\x05error\x126\n" +
 	"\bcomplete\x18\x03 \x01(\v2\x18.dellad.v1.MountCompleteH\x00R\bcompleteB\a\n" +
-	"\x05event\"\xac\x01\n" +
+	"\x05event\"\xd1\x01\n" +
 	"\rMountProgress\x12\x1b\n" +
-	"\tfile_path\x18\x01 \x01(\tR\bfilePath\x12\x1b\n" +
+	"\tfile_path\x18\x01 \x01(\tR\bfilePath\x12#\n" +
+	"\rfile_category\x18\a \x01(\tR\ffileCategory\x12\x1b\n" +
 	"\titem_type\x18\x02 \x01(\tR\bitemType\x12\x16\n" +
 	"\x06method\x18\x03 \x01(\tR\x06method\x12\x10\n" +
 	"\x03url\x18\x04 \x01(\tR\x03url\x12\x1f\n" +
@@ -897,10 +914,11 @@ const file_collections_proto_rawDesc = "" +
 	"\vsearch_term\x18\x01 \x01(\tR\n" +
 	"searchTerm\"E\n" +
 	"\x14GlobalSearchResponse\x12-\n" +
-	"\x05items\x18\x01 \x03(\v2\x17.dellad.v1.SearchResultR\x05items\"\xb8\x01\n" +
+	"\x05items\x18\x01 \x03(\v2\x17.dellad.v1.SearchResultR\x05items\"\xdd\x01\n" +
 	"\fSearchResult\x12#\n" +
 	"\rcollection_id\x18\x01 \x01(\tR\fcollectionId\x12\x1b\n" +
-	"\tfile_path\x18\x02 \x01(\tR\bfilePath\x12\x1b\n" +
+	"\tfile_path\x18\x02 \x01(\tR\bfilePath\x12#\n" +
+	"\rfile_category\x18\a \x01(\tR\ffileCategory\x12\x1b\n" +
 	"\titem_type\x18\x03 \x01(\tR\bitemType\x12\x16\n" +
 	"\x06method\x18\x04 \x01(\tR\x06method\x12\x10\n" +
 	"\x03url\x18\x05 \x01(\tR\x03url\x12\x1f\n" +

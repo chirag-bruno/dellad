@@ -301,15 +301,15 @@ func (s *Service) MountCollection(req *v1.MountCollectionRequest, stream v1.Coll
 	// Start background goroutine for watcher events (silent updates)
 	go s.handleWatcherEvents(ctx, cw, req.CollectionId, collection.Path, collection.Type)
 
-	// Scan directory for request files based on collection type
-	requestFiles, err := s.scanRequestFiles(collection.Path, collection.Type)
+	// Scan directory for all parsable files based on collection type
+	parsableFiles, err := s.scanParsableFiles(collection.Path, collection.Type)
 	if err != nil {
-		return status.Errorf(codes.Internal, "failed to scan request files: %v", err)
+		return status.Errorf(codes.Internal, "failed to scan parsable files: %v", err)
 	}
 
 	// Process each file
 	var totalFiles, cachedFiles, processedFiles int32
-	for _, filePath := range requestFiles {
+	for _, filePath := range parsableFiles {
 		// Get relative path from collection root
 		relPath, err := filepath.Rel(collection.Path, filePath)
 		if err != nil {
@@ -337,17 +337,18 @@ func (s *Service) MountCollection(req *v1.MountCollectionRequest, stream v1.Coll
 		if cached != nil && cached.MTime.Equal(mtime) {
 			// File unchanged, stream cached status
 			cachedFiles++
-			log.Printf("[CACHE] Collection %s: Loaded %s from cache (type: %s, method: %s, url: %s)",
-				req.CollectionId, relPath, cached.Type, cached.Method, cached.URL)
+			log.Printf("[CACHE] Collection %s: Loaded %s from cache (category: %s, type: %s, method: %s, url: %s, name: %s)",
+				req.CollectionId, relPath, cached.FileCategory, cached.Type, cached.Method, cached.URL, cached.Name)
 			if err := stream.Send(&v1.MountCollectionEvent{
 				Event: &v1.MountCollectionEvent_Progress{
 					Progress: &v1.MountProgress{
-						FilePath:   relPath,
-						ItemType:   cached.Type,
-						Method:     cached.Method,
-						Url:        cached.URL,
-						PathParams: cached.PathParams,
-						Cached:     true,
+						FilePath:     relPath,
+						FileCategory: string(cached.FileCategory),
+						ItemType:     cached.Type,
+						Method:       cached.Method,
+						Url:          cached.URL,
+						PathParams:   cached.PathParams,
+						Cached:       true,
 					},
 				},
 			}); err != nil {
@@ -357,8 +358,10 @@ func (s *Service) MountCollection(req *v1.MountCollectionRequest, stream v1.Coll
 			// File changed or not cached, parse and update based on collection type
 			log.Printf("[FILE] Collection %s: Reading and parsing %s", req.CollectionId, relPath)
 
-			var itemType, method, url string
+			var fileCategory collectionsinternal.FileCategory
+			var itemType, method, url, name string
 			var pathParams []string
+			var seq int
 			var parseMtime = mtime
 
 			switch collection.Type {
@@ -377,10 +380,13 @@ func (s *Service) MountCollection(req *v1.MountCollectionRequest, stream v1.Coll
 					}
 					continue
 				}
+				fileCategory = collectionsinternal.FileCategory(metadata.FileCategory)
 				itemType = metadata.Type
 				method = metadata.Method
 				url = metadata.URL
 				pathParams = metadata.PathParams
+				name = metadata.Name
+				seq = metadata.Seq
 				parseMtime = metadata.MTime
 
 			case collectionsinternal.CollectionTypeBru:
@@ -398,10 +404,13 @@ func (s *Service) MountCollection(req *v1.MountCollectionRequest, stream v1.Coll
 					}
 					continue
 				}
+				fileCategory = collectionsinternal.FileCategory(metadata.FileCategory)
 				itemType = metadata.Type
 				method = metadata.Method
 				url = metadata.URL
 				pathParams = metadata.PathParams
+				name = metadata.Name
+				seq = metadata.Seq
 				parseMtime = metadata.MTime
 
 			default:
@@ -412,30 +421,34 @@ func (s *Service) MountCollection(req *v1.MountCollectionRequest, stream v1.Coll
 			// Store in cache with collection ID and relative path
 			cacheMetadata := &collectionsinternal.ItemMetadata{
 				Path:         relPath,
+				FileCategory: fileCategory,
 				Type:         itemType,
 				Method:       method,
 				URL:          url,
 				PathParams:   pathParams,
+				Name:         name,
+				Seq:          seq,
 				MTime:        parseMtime,
 				CollectionID: req.CollectionId,
 			}
 			if err := collectionsinternal.StoreItemMetadata(s.db, cacheMetadata); err != nil {
 				log.Printf("[ERROR] Collection %s: Failed to store metadata for %s: %v", req.CollectionId, relPath, err)
 			} else {
-				log.Printf("[FILE] Collection %s: Processed and cached %s (type: %s, method: %s, url: %s)",
-					req.CollectionId, relPath, itemType, method, url)
+				log.Printf("[FILE] Collection %s: Processed and cached %s (category: %s, type: %s, method: %s, url: %s, name: %s)",
+					req.CollectionId, relPath, fileCategory, itemType, method, url, name)
 			}
 
 			processedFiles++
 			if err := stream.Send(&v1.MountCollectionEvent{
 				Event: &v1.MountCollectionEvent_Progress{
 					Progress: &v1.MountProgress{
-						FilePath:   relPath,
-						ItemType:   itemType,
-						Method:     method,
-						Url:        url,
-						PathParams: pathParams,
-						Cached:     false,
+						FilePath:     relPath,
+						FileCategory: string(fileCategory),
+						ItemType:     itemType,
+						Method:       method,
+						Url:          url,
+						PathParams:   pathParams,
+						Cached:       false,
 					},
 				},
 			}); err != nil {
@@ -481,18 +494,20 @@ func (s *Service) GlobalSearch(ctx context.Context, req *v1.GlobalSearchRequest)
 	// Normalize search term for case-insensitive matching
 	searchTermLower := strings.ToLower(req.SearchTerm)
 
-	// Filter results - match if search term appears in URL, path, or method
+	// Filter results - match if search term appears in URL, path, method, or name
 	var results []*v1.SearchResult
 	for _, metadata := range allMetadata {
 		// Check if search term matches in any field
 		matchesURL := strings.Contains(strings.ToLower(metadata.URL), searchTermLower)
 		matchesPath := strings.Contains(strings.ToLower(metadata.Path), searchTermLower)
 		matchesMethod := strings.Contains(strings.ToLower(metadata.Method), searchTermLower)
+		matchesName := strings.Contains(strings.ToLower(metadata.Name), searchTermLower)
 
-		if matchesURL || matchesPath || matchesMethod {
+		if matchesURL || matchesPath || matchesMethod || matchesName {
 			results = append(results, &v1.SearchResult{
 				CollectionId: metadata.CollectionID,
 				FilePath:     metadata.Path,
+				FileCategory: string(metadata.FileCategory),
 				ItemType:     metadata.Type,
 				Method:       metadata.Method,
 				Url:          metadata.URL,
@@ -509,6 +524,7 @@ func (s *Service) GlobalSearch(ctx context.Context, req *v1.GlobalSearchRequest)
 }
 
 // scanRequestFiles scans a directory for request files based on collection type, excluding .della
+// Deprecated: Use scanParsableFiles instead for full file categorization
 func (s *Service) scanRequestFiles(rootPath string, collectionType collectionsinternal.CollectionType) ([]string, error) {
 	var requestFiles []string
 
@@ -545,6 +561,46 @@ func (s *Service) scanRequestFiles(rootPath string, collectionType collectionsin
 	})
 
 	return requestFiles, err
+}
+
+// scanParsableFiles scans a directory for all parsable files based on collection type, excluding .della
+// This includes collection metadata, folder metadata, environment files, and request files
+func (s *Service) scanParsableFiles(rootPath string, collectionType collectionsinternal.CollectionType) ([]string, error) {
+	var parsableFiles []string
+
+	err := afero.Walk(s.fs, rootPath, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+
+		// Skip .della directory
+		relPath, err := filepath.Rel(rootPath, path)
+		if err != nil {
+			return err
+		}
+
+		if relPath == ".della" || (len(relPath) > 7 && relPath[:7] == ".della/") {
+			return nil
+		}
+
+		// Check if it's a parsable file based on collection type
+		if !info.IsDir() {
+			isParsable := false
+			switch collectionType {
+			case collectionsinternal.CollectionTypeOpen:
+				isParsable = opencollection.IsParsableFile(path)
+			case collectionsinternal.CollectionTypeBru:
+				isParsable = brucollection.IsParsableFile(path)
+			}
+			if isParsable {
+				parsableFiles = append(parsableFiles, path)
+			}
+		}
+
+		return nil
+	})
+
+	return parsableFiles, err
 }
 
 // handleWatcherEvents handles file system events from the watcher (silent background updates)
@@ -595,24 +651,26 @@ func (s *Service) handleWatcherEvents(ctx context.Context, cw *collectionsintern
 
 // handleFileChange handles file creation or modification (silent cache update)
 func (s *Service) handleFileChange(collectionID, collectionPath, filePath, relPath string, collectionType collectionsinternal.CollectionType) {
-	// Check if it's a request file based on collection type
-	isRequest := false
+	// Check if it's a parsable file based on collection type
+	isParsable := false
 	switch collectionType {
 	case collectionsinternal.CollectionTypeOpen:
-		isRequest = opencollection.IsRequestFile(filePath)
+		isParsable = opencollection.IsParsableFile(filePath)
 	case collectionsinternal.CollectionTypeBru:
-		isRequest = brucollection.IsRequestFile(filePath)
+		isParsable = brucollection.IsParsableFile(filePath)
 	}
 
-	if !isRequest {
+	if !isParsable {
 		return
 	}
 
 	// Parse metadata based on collection type
 	log.Printf("[WATCHER] Collection %s: Detected change in %s, updating cache", collectionID, relPath)
 
-	var itemType, method, url string
+	var fileCategory collectionsinternal.FileCategory
+	var itemType, method, url, name string
 	var pathParams []string
+	var seq int
 	var fileMTime time.Time
 
 	switch collectionType {
@@ -622,10 +680,13 @@ func (s *Service) handleFileChange(collectionID, collectionPath, filePath, relPa
 			log.Printf("[WATCHER ERROR] Collection %s: Failed to parse %s: %v", collectionID, relPath, err)
 			return
 		}
+		fileCategory = collectionsinternal.FileCategory(metadata.FileCategory)
 		itemType = metadata.Type
 		method = metadata.Method
 		url = metadata.URL
 		pathParams = metadata.PathParams
+		name = metadata.Name
+		seq = metadata.Seq
 		fileMTime = metadata.MTime
 
 	case collectionsinternal.CollectionTypeBru:
@@ -634,10 +695,13 @@ func (s *Service) handleFileChange(collectionID, collectionPath, filePath, relPa
 			log.Printf("[WATCHER ERROR] Collection %s: Failed to parse %s: %v", collectionID, relPath, err)
 			return
 		}
+		fileCategory = collectionsinternal.FileCategory(metadata.FileCategory)
 		itemType = metadata.Type
 		method = metadata.Method
 		url = metadata.URL
 		pathParams = metadata.PathParams
+		name = metadata.Name
+		seq = metadata.Seq
 		fileMTime = metadata.MTime
 
 	default:
@@ -648,18 +712,21 @@ func (s *Service) handleFileChange(collectionID, collectionPath, filePath, relPa
 	// Store in cache
 	cacheMetadata := &collectionsinternal.ItemMetadata{
 		Path:         relPath,
+		FileCategory: fileCategory,
 		Type:         itemType,
 		Method:       method,
 		URL:          url,
 		PathParams:   pathParams,
+		Name:         name,
+		Seq:          seq,
 		MTime:        fileMTime,
 		CollectionID: collectionID,
 	}
 	if err := collectionsinternal.StoreItemMetadata(s.db, cacheMetadata); err != nil {
 		log.Printf("[WATCHER ERROR] Collection %s: Failed to store metadata for %s: %v", collectionID, relPath, err)
 	} else {
-		log.Printf("[WATCHER] Collection %s: Updated cache for %s (type: %s, method: %s, url: %s)",
-			collectionID, relPath, itemType, method, url)
+		log.Printf("[WATCHER] Collection %s: Updated cache for %s (category: %s, type: %s, method: %s, url: %s, name: %s)",
+			collectionID, relPath, fileCategory, itemType, method, url, name)
 	}
 }
 
