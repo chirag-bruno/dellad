@@ -14,6 +14,7 @@ import (
 	"google.golang.org/grpc/reflection"
 
 	v1 "github.com/chirag-bruno/dellad/gen/proto/v1"
+	"github.com/chirag-bruno/dellad/internal/service/brucollection"
 	"github.com/chirag-bruno/dellad/internal/service/collections"
 	"github.com/chirag-bruno/dellad/internal/service/events"
 	"github.com/chirag-bruno/dellad/internal/service/mockserver"
@@ -37,6 +38,7 @@ func New(port int, db *bbolt.DB, fs afero.Fs) *Server {
 	// Register all services with dependencies
 	v1.RegisterRootServiceServer(grpcServer, root.New(db, fs))
 	v1.RegisterOpenCollectionServiceServer(grpcServer, opencollection.New(db, fs))
+	v1.RegisterBruCollectionServiceServer(grpcServer, brucollection.New(db, fs))
 	v1.RegisterCollectionsServiceServer(grpcServer, collections.New(db, fs))
 	v1.RegisterScenariosServiceServer(grpcServer, scenarios.New(db, fs))
 	v1.RegisterMockServerServiceServer(grpcServer, mockserver.New(db, fs))
