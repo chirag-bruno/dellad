@@ -183,7 +183,7 @@ func (s *Service) LinkCollection(ctx context.Context, req *v1.LinkCollectionRequ
 }
 
 // linkOpenCollection handles linking an OpenCollection
-func (s *Service) linkOpenCollection(ctx context.Context, normalizedPath string) (*v1.LinkCollectionResponse, error) {
+func (s *Service) linkOpenCollection(_ context.Context, normalizedPath string) (*v1.LinkCollectionResponse, error) {
 	// Find the opencollection file
 	collectionFile, err := opencollection.FindOpenCollectionFile(s.fs, normalizedPath)
 	if err != nil {
@@ -231,7 +231,7 @@ func (s *Service) linkOpenCollection(ctx context.Context, normalizedPath string)
 }
 
 // linkBruCollection handles linking a Bruno collection
-func (s *Service) linkBruCollection(ctx context.Context, normalizedPath string) (*v1.LinkCollectionResponse, error) {
+func (s *Service) linkBruCollection(_ context.Context, normalizedPath string) (*v1.LinkCollectionResponse, error) {
 	// Find the bruno.json file
 	brunoJsonFile, err := brucollection.FindBrunoJsonFile(s.fs, normalizedPath)
 	if err != nil {
@@ -573,7 +573,7 @@ func (s *Service) parseWorker(
 	jobs <-chan parseJob,
 	results chan<- parseResult,
 	collectionID string,
-	collectionPath string,
+	_ string, // collectionPath - unused but kept for API consistency
 	collectionType collectionsinternal.CollectionType,
 ) {
 	for job := range jobs {
@@ -732,46 +732,6 @@ func (s *Service) GlobalSearch(ctx context.Context, req *v1.GlobalSearchRequest)
 	}, nil
 }
 
-// scanRequestFiles scans a directory for request files based on collection type, excluding .della
-// Deprecated: Use scanParsableFiles instead for full file categorization
-func (s *Service) scanRequestFiles(rootPath string, collectionType collectionsinternal.CollectionType) ([]string, error) {
-	var requestFiles []string
-
-	err := afero.Walk(s.fs, rootPath, func(path string, info os.FileInfo, err error) error {
-		if err != nil {
-			return err
-		}
-
-		// Skip .della directory
-		relPath, err := filepath.Rel(rootPath, path)
-		if err != nil {
-			return err
-		}
-
-		if relPath == ".della" || (len(relPath) > 7 && relPath[:7] == ".della/") {
-			return nil
-		}
-
-		// Check if it's a request file based on collection type
-		if !info.IsDir() {
-			isRequest := false
-			switch collectionType {
-			case collectionsinternal.CollectionTypeOpen:
-				isRequest = opencollection.IsRequestFile(path)
-			case collectionsinternal.CollectionTypeBru:
-				isRequest = brucollection.IsRequestFile(path)
-			}
-			if isRequest {
-				requestFiles = append(requestFiles, path)
-			}
-		}
-
-		return nil
-	})
-
-	return requestFiles, err
-}
-
 // scanParsableFiles scans a directory for all parsable files based on collection type, excluding .della
 // This includes collection metadata, folder metadata, environment files, and request files
 func (s *Service) scanParsableFiles(rootPath string, collectionType collectionsinternal.CollectionType) ([]string, error) {
@@ -859,7 +819,7 @@ func (s *Service) handleWatcherEvents(ctx context.Context, cw *collectionsintern
 }
 
 // handleFileChange handles file creation or modification (silent cache update)
-func (s *Service) handleFileChange(collectionID, collectionPath, filePath, relPath string, collectionType collectionsinternal.CollectionType) {
+func (s *Service) handleFileChange(collectionID, _, filePath, relPath string, collectionType collectionsinternal.CollectionType) {
 	// Check if it's a parsable file based on collection type
 	isParsable := false
 	switch collectionType {
