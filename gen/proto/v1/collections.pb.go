@@ -860,6 +860,186 @@ func (x *SearchResult) GetPathParams() []string {
 	return nil
 }
 
+// UnmountCollectionRequest contains the collection ID to unmount
+type UnmountCollectionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CollectionId  string                 `protobuf:"bytes,1,opt,name=collection_id,json=collectionId,proto3" json:"collection_id,omitempty"` // ID of the collection to unmount
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnmountCollectionRequest) Reset() {
+	*x = UnmountCollectionRequest{}
+	mi := &file_collections_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnmountCollectionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnmountCollectionRequest) ProtoMessage() {}
+
+func (x *UnmountCollectionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_collections_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnmountCollectionRequest.ProtoReflect.Descriptor instead.
+func (*UnmountCollectionRequest) Descriptor() ([]byte, []int) {
+	return file_collections_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *UnmountCollectionRequest) GetCollectionId() string {
+	if x != nil {
+		return x.CollectionId
+	}
+	return ""
+}
+
+// UnmountCollectionResponse indicates the result of unmounting
+type UnmountCollectionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	WasMounted    bool                   `protobuf:"varint,1,opt,name=was_mounted,json=wasMounted,proto3" json:"was_mounted,omitempty"` // Whether the collection was mounted before unmounting
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnmountCollectionResponse) Reset() {
+	*x = UnmountCollectionResponse{}
+	mi := &file_collections_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnmountCollectionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnmountCollectionResponse) ProtoMessage() {}
+
+func (x *UnmountCollectionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_collections_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnmountCollectionResponse.ProtoReflect.Descriptor instead.
+func (*UnmountCollectionResponse) Descriptor() ([]byte, []int) {
+	return file_collections_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *UnmountCollectionResponse) GetWasMounted() bool {
+	if x != nil {
+		return x.WasMounted
+	}
+	return false
+}
+
+// UnlinkCollectionRequest contains the collection ID to unlink
+type UnlinkCollectionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CollectionId  string                 `protobuf:"bytes,1,opt,name=collection_id,json=collectionId,proto3" json:"collection_id,omitempty"` // ID of the collection to unlink
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnlinkCollectionRequest) Reset() {
+	*x = UnlinkCollectionRequest{}
+	mi := &file_collections_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnlinkCollectionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnlinkCollectionRequest) ProtoMessage() {}
+
+func (x *UnlinkCollectionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_collections_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnlinkCollectionRequest.ProtoReflect.Descriptor instead.
+func (*UnlinkCollectionRequest) Descriptor() ([]byte, []int) {
+	return file_collections_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *UnlinkCollectionRequest) GetCollectionId() string {
+	if x != nil {
+		return x.CollectionId
+	}
+	return ""
+}
+
+// UnlinkCollectionResponse indicates the result of unlinking
+type UnlinkCollectionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ItemsRemoved  int32                  `protobuf:"varint,1,opt,name=items_removed,json=itemsRemoved,proto3" json:"items_removed,omitempty"` // Number of cached items removed
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnlinkCollectionResponse) Reset() {
+	*x = UnlinkCollectionResponse{}
+	mi := &file_collections_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnlinkCollectionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnlinkCollectionResponse) ProtoMessage() {}
+
+func (x *UnlinkCollectionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_collections_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnlinkCollectionResponse.ProtoReflect.Descriptor instead.
+func (*UnlinkCollectionResponse) Descriptor() ([]byte, []int) {
+	return file_collections_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *UnlinkCollectionResponse) GetItemsRemoved() int32 {
+	if x != nil {
+		return x.ItemsRemoved
+	}
+	return 0
+}
+
 var File_collections_proto protoreflect.FileDescriptor
 
 const file_collections_proto_rawDesc = "" +
@@ -923,11 +1103,22 @@ const file_collections_proto_rawDesc = "" +
 	"\x06method\x18\x04 \x01(\tR\x06method\x12\x10\n" +
 	"\x03url\x18\x05 \x01(\tR\x03url\x12\x1f\n" +
 	"\vpath_params\x18\x06 \x03(\tR\n" +
-	"pathParams2\xef\x02\n" +
+	"pathParams\"?\n" +
+	"\x18UnmountCollectionRequest\x12#\n" +
+	"\rcollection_id\x18\x01 \x01(\tR\fcollectionId\"<\n" +
+	"\x19UnmountCollectionResponse\x12\x1f\n" +
+	"\vwas_mounted\x18\x01 \x01(\bR\n" +
+	"wasMounted\">\n" +
+	"\x17UnlinkCollectionRequest\x12#\n" +
+	"\rcollection_id\x18\x01 \x01(\tR\fcollectionId\"?\n" +
+	"\x18UnlinkCollectionResponse\x12#\n" +
+	"\ritems_removed\x18\x01 \x01(\x05R\fitemsRemoved2\xac\x04\n" +
 	"\x12CollectionsService\x12U\n" +
 	"\x0eLinkCollection\x12 .dellad.v1.LinkCollectionRequest\x1a!.dellad.v1.LinkCollectionResponse\x12X\n" +
 	"\x0fListCollections\x12!.dellad.v1.ListCollectionsRequest\x1a\".dellad.v1.ListCollectionsResponse\x12W\n" +
-	"\x0fMountCollection\x12!.dellad.v1.MountCollectionRequest\x1a\x1f.dellad.v1.MountCollectionEvent0\x01\x12O\n" +
+	"\x0fMountCollection\x12!.dellad.v1.MountCollectionRequest\x1a\x1f.dellad.v1.MountCollectionEvent0\x01\x12^\n" +
+	"\x11UnmountCollection\x12#.dellad.v1.UnmountCollectionRequest\x1a$.dellad.v1.UnmountCollectionResponse\x12[\n" +
+	"\x10UnlinkCollection\x12\".dellad.v1.UnlinkCollectionRequest\x1a#.dellad.v1.UnlinkCollectionResponse\x12O\n" +
 	"\fGlobalSearch\x12\x1e.dellad.v1.GlobalSearchRequest\x1a\x1f.dellad.v1.GlobalSearchResponseB0Z.github.com/chirag-bruno/dellad/gen/proto/v1;v1b\x06proto3"
 
 var (
@@ -942,21 +1133,25 @@ func file_collections_proto_rawDescGZIP() []byte {
 	return file_collections_proto_rawDescData
 }
 
-var file_collections_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_collections_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_collections_proto_goTypes = []any{
-	(*LinkCollectionRequest)(nil),   // 0: dellad.v1.LinkCollectionRequest
-	(*LinkCollectionResponse)(nil),  // 1: dellad.v1.LinkCollectionResponse
-	(*ListCollectionsRequest)(nil),  // 2: dellad.v1.ListCollectionsRequest
-	(*ListCollectionsResponse)(nil), // 3: dellad.v1.ListCollectionsResponse
-	(*CollectionInfo)(nil),          // 4: dellad.v1.CollectionInfo
-	(*MountCollectionRequest)(nil),  // 5: dellad.v1.MountCollectionRequest
-	(*MountCollectionEvent)(nil),    // 6: dellad.v1.MountCollectionEvent
-	(*MountProgress)(nil),           // 7: dellad.v1.MountProgress
-	(*MountError)(nil),              // 8: dellad.v1.MountError
-	(*MountComplete)(nil),           // 9: dellad.v1.MountComplete
-	(*GlobalSearchRequest)(nil),     // 10: dellad.v1.GlobalSearchRequest
-	(*GlobalSearchResponse)(nil),    // 11: dellad.v1.GlobalSearchResponse
-	(*SearchResult)(nil),            // 12: dellad.v1.SearchResult
+	(*LinkCollectionRequest)(nil),     // 0: dellad.v1.LinkCollectionRequest
+	(*LinkCollectionResponse)(nil),    // 1: dellad.v1.LinkCollectionResponse
+	(*ListCollectionsRequest)(nil),    // 2: dellad.v1.ListCollectionsRequest
+	(*ListCollectionsResponse)(nil),   // 3: dellad.v1.ListCollectionsResponse
+	(*CollectionInfo)(nil),            // 4: dellad.v1.CollectionInfo
+	(*MountCollectionRequest)(nil),    // 5: dellad.v1.MountCollectionRequest
+	(*MountCollectionEvent)(nil),      // 6: dellad.v1.MountCollectionEvent
+	(*MountProgress)(nil),             // 7: dellad.v1.MountProgress
+	(*MountError)(nil),                // 8: dellad.v1.MountError
+	(*MountComplete)(nil),             // 9: dellad.v1.MountComplete
+	(*GlobalSearchRequest)(nil),       // 10: dellad.v1.GlobalSearchRequest
+	(*GlobalSearchResponse)(nil),      // 11: dellad.v1.GlobalSearchResponse
+	(*SearchResult)(nil),              // 12: dellad.v1.SearchResult
+	(*UnmountCollectionRequest)(nil),  // 13: dellad.v1.UnmountCollectionRequest
+	(*UnmountCollectionResponse)(nil), // 14: dellad.v1.UnmountCollectionResponse
+	(*UnlinkCollectionRequest)(nil),   // 15: dellad.v1.UnlinkCollectionRequest
+	(*UnlinkCollectionResponse)(nil),  // 16: dellad.v1.UnlinkCollectionResponse
 }
 var file_collections_proto_depIdxs = []int32{
 	4,  // 0: dellad.v1.ListCollectionsResponse.collections:type_name -> dellad.v1.CollectionInfo
@@ -967,13 +1162,17 @@ var file_collections_proto_depIdxs = []int32{
 	0,  // 5: dellad.v1.CollectionsService.LinkCollection:input_type -> dellad.v1.LinkCollectionRequest
 	2,  // 6: dellad.v1.CollectionsService.ListCollections:input_type -> dellad.v1.ListCollectionsRequest
 	5,  // 7: dellad.v1.CollectionsService.MountCollection:input_type -> dellad.v1.MountCollectionRequest
-	10, // 8: dellad.v1.CollectionsService.GlobalSearch:input_type -> dellad.v1.GlobalSearchRequest
-	1,  // 9: dellad.v1.CollectionsService.LinkCollection:output_type -> dellad.v1.LinkCollectionResponse
-	3,  // 10: dellad.v1.CollectionsService.ListCollections:output_type -> dellad.v1.ListCollectionsResponse
-	6,  // 11: dellad.v1.CollectionsService.MountCollection:output_type -> dellad.v1.MountCollectionEvent
-	11, // 12: dellad.v1.CollectionsService.GlobalSearch:output_type -> dellad.v1.GlobalSearchResponse
-	9,  // [9:13] is the sub-list for method output_type
-	5,  // [5:9] is the sub-list for method input_type
+	13, // 8: dellad.v1.CollectionsService.UnmountCollection:input_type -> dellad.v1.UnmountCollectionRequest
+	15, // 9: dellad.v1.CollectionsService.UnlinkCollection:input_type -> dellad.v1.UnlinkCollectionRequest
+	10, // 10: dellad.v1.CollectionsService.GlobalSearch:input_type -> dellad.v1.GlobalSearchRequest
+	1,  // 11: dellad.v1.CollectionsService.LinkCollection:output_type -> dellad.v1.LinkCollectionResponse
+	3,  // 12: dellad.v1.CollectionsService.ListCollections:output_type -> dellad.v1.ListCollectionsResponse
+	6,  // 13: dellad.v1.CollectionsService.MountCollection:output_type -> dellad.v1.MountCollectionEvent
+	14, // 14: dellad.v1.CollectionsService.UnmountCollection:output_type -> dellad.v1.UnmountCollectionResponse
+	16, // 15: dellad.v1.CollectionsService.UnlinkCollection:output_type -> dellad.v1.UnlinkCollectionResponse
+	11, // 16: dellad.v1.CollectionsService.GlobalSearch:output_type -> dellad.v1.GlobalSearchResponse
+	11, // [11:17] is the sub-list for method output_type
+	5,  // [5:11] is the sub-list for method input_type
 	5,  // [5:5] is the sub-list for extension type_name
 	5,  // [5:5] is the sub-list for extension extendee
 	0,  // [0:5] is the sub-list for field type_name
@@ -995,7 +1194,7 @@ func file_collections_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_collections_proto_rawDesc), len(file_collections_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

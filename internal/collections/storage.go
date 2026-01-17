@@ -109,3 +109,15 @@ func StoreCollection(db *bbolt.DB, record CollectionRecord) error {
 		return nil
 	})
 }
+
+// DeleteCollection removes a collection record from the database
+func DeleteCollection(db *bbolt.DB, id string) error {
+	return db.Update(func(tx *bbolt.Tx) error {
+		bucket := tx.Bucket([]byte(collectionsBucket))
+		if bucket == nil {
+			return nil // Bucket doesn't exist, nothing to delete
+		}
+
+		return bucket.Delete([]byte(id))
+	})
+}

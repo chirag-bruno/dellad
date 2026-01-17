@@ -19,10 +19,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CollectionsService_LinkCollection_FullMethodName  = "/dellad.v1.CollectionsService/LinkCollection"
-	CollectionsService_ListCollections_FullMethodName = "/dellad.v1.CollectionsService/ListCollections"
-	CollectionsService_MountCollection_FullMethodName = "/dellad.v1.CollectionsService/MountCollection"
-	CollectionsService_GlobalSearch_FullMethodName    = "/dellad.v1.CollectionsService/GlobalSearch"
+	CollectionsService_LinkCollection_FullMethodName    = "/dellad.v1.CollectionsService/LinkCollection"
+	CollectionsService_ListCollections_FullMethodName   = "/dellad.v1.CollectionsService/ListCollections"
+	CollectionsService_MountCollection_FullMethodName   = "/dellad.v1.CollectionsService/MountCollection"
+	CollectionsService_UnmountCollection_FullMethodName = "/dellad.v1.CollectionsService/UnmountCollection"
+	CollectionsService_UnlinkCollection_FullMethodName  = "/dellad.v1.CollectionsService/UnlinkCollection"
+	CollectionsService_GlobalSearch_FullMethodName      = "/dellad.v1.CollectionsService/GlobalSearch"
 )
 
 // CollectionsServiceClient is the client API for CollectionsService service.
@@ -37,6 +39,11 @@ type CollectionsServiceClient interface {
 	ListCollections(ctx context.Context, in *ListCollectionsRequest, opts ...grpc.CallOption) (*ListCollectionsResponse, error)
 	// MountCollection mounts a collection, watches for file changes, and streams progress events
 	MountCollection(ctx context.Context, in *MountCollectionRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[MountCollectionEvent], error)
+	// UnmountCollection stops watching a collection for file changes
+	UnmountCollection(ctx context.Context, in *UnmountCollectionRequest, opts ...grpc.CallOption) (*UnmountCollectionResponse, error)
+	// UnlinkCollection removes a collection from the application (stops watchers, clears cache, removes from storage)
+	// Does NOT delete the .della directory on disk
+	UnlinkCollection(ctx context.Context, in *UnlinkCollectionRequest, opts ...grpc.CallOption) (*UnlinkCollectionResponse, error)
 	// GlobalSearch searches across all mounted collections by URL, name (file path), and method
 	GlobalSearch(ctx context.Context, in *GlobalSearchRequest, opts ...grpc.CallOption) (*GlobalSearchResponse, error)
 }
@@ -88,6 +95,26 @@ func (c *collectionsServiceClient) MountCollection(ctx context.Context, in *Moun
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type CollectionsService_MountCollectionClient = grpc.ServerStreamingClient[MountCollectionEvent]
 
+func (c *collectionsServiceClient) UnmountCollection(ctx context.Context, in *UnmountCollectionRequest, opts ...grpc.CallOption) (*UnmountCollectionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UnmountCollectionResponse)
+	err := c.cc.Invoke(ctx, CollectionsService_UnmountCollection_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *collectionsServiceClient) UnlinkCollection(ctx context.Context, in *UnlinkCollectionRequest, opts ...grpc.CallOption) (*UnlinkCollectionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UnlinkCollectionResponse)
+	err := c.cc.Invoke(ctx, CollectionsService_UnlinkCollection_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *collectionsServiceClient) GlobalSearch(ctx context.Context, in *GlobalSearchRequest, opts ...grpc.CallOption) (*GlobalSearchResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GlobalSearchResponse)
@@ -110,6 +137,11 @@ type CollectionsServiceServer interface {
 	ListCollections(context.Context, *ListCollectionsRequest) (*ListCollectionsResponse, error)
 	// MountCollection mounts a collection, watches for file changes, and streams progress events
 	MountCollection(*MountCollectionRequest, grpc.ServerStreamingServer[MountCollectionEvent]) error
+	// UnmountCollection stops watching a collection for file changes
+	UnmountCollection(context.Context, *UnmountCollectionRequest) (*UnmountCollectionResponse, error)
+	// UnlinkCollection removes a collection from the application (stops watchers, clears cache, removes from storage)
+	// Does NOT delete the .della directory on disk
+	UnlinkCollection(context.Context, *UnlinkCollectionRequest) (*UnlinkCollectionResponse, error)
 	// GlobalSearch searches across all mounted collections by URL, name (file path), and method
 	GlobalSearch(context.Context, *GlobalSearchRequest) (*GlobalSearchResponse, error)
 	mustEmbedUnimplementedCollectionsServiceServer()
@@ -130,6 +162,12 @@ func (UnimplementedCollectionsServiceServer) ListCollections(context.Context, *L
 }
 func (UnimplementedCollectionsServiceServer) MountCollection(*MountCollectionRequest, grpc.ServerStreamingServer[MountCollectionEvent]) error {
 	return status.Errorf(codes.Unimplemented, "method MountCollection not implemented")
+}
+func (UnimplementedCollectionsServiceServer) UnmountCollection(context.Context, *UnmountCollectionRequest) (*UnmountCollectionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UnmountCollection not implemented")
+}
+func (UnimplementedCollectionsServiceServer) UnlinkCollection(context.Context, *UnlinkCollectionRequest) (*UnlinkCollectionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UnlinkCollection not implemented")
 }
 func (UnimplementedCollectionsServiceServer) GlobalSearch(context.Context, *GlobalSearchRequest) (*GlobalSearchResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GlobalSearch not implemented")
@@ -202,6 +240,42 @@ func _CollectionsService_MountCollection_Handler(srv interface{}, stream grpc.Se
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type CollectionsService_MountCollectionServer = grpc.ServerStreamingServer[MountCollectionEvent]
 
+func _CollectionsService_UnmountCollection_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UnmountCollectionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CollectionsServiceServer).UnmountCollection(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CollectionsService_UnmountCollection_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CollectionsServiceServer).UnmountCollection(ctx, req.(*UnmountCollectionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CollectionsService_UnlinkCollection_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UnlinkCollectionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CollectionsServiceServer).UnlinkCollection(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CollectionsService_UnlinkCollection_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CollectionsServiceServer).UnlinkCollection(ctx, req.(*UnlinkCollectionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _CollectionsService_GlobalSearch_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GlobalSearchRequest)
 	if err := dec(in); err != nil {
@@ -234,6 +308,14 @@ var CollectionsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListCollections",
 			Handler:    _CollectionsService_ListCollections_Handler,
+		},
+		{
+			MethodName: "UnmountCollection",
+			Handler:    _CollectionsService_UnmountCollection_Handler,
+		},
+		{
+			MethodName: "UnlinkCollection",
+			Handler:    _CollectionsService_UnlinkCollection_Handler,
 		},
 		{
 			MethodName: "GlobalSearch",

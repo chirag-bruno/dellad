@@ -153,3 +153,42 @@ func ListAllMetadata(db *bbolt.DB) ([]*ItemMetadata, error) {
 
 	return metadataList, nil
 }
+
+// DeleteCollectionMetadata deletes all metadata for a collection from the cache
+// Returns the number of items deleted
+func DeleteCollectionMetadata(db *bbolt.DB, collectionID string) (int, error) {
+	var deletedCount int
+	err := db.Update(func(tx *bbolt.Tx) error {
+		bucket := tx.Bucket([]byte(cacheBucket))
+		if bucket == nil {
+			return nil // Bucket doesn't exist, nothing to delete
+		}
+
+		// Collect keys to delete (can't delete while iterating)
+		var keysToDelete [][]byte
+		prefix := []byte(collectionID + ":")
+		cursor := bucket.Cursor()
+		for k, _ := cursor.Seek(prefix); k != nil && len(k) >= len(prefix) && string(k[:len(prefix)]) == string(prefix); k, _ = cursor.Next() {
+			// Make a copy of the key since cursor keys are only valid during iteration
+			keyCopy := make([]byte, len(k))
+			copy(keyCopy, k)
+			keysToDelete = append(keysToDelete, keyCopy)
+		}
+
+		// Delete all collected keys
+		for _, key := range keysToDelete {
+			if err := bucket.Delete(key); err != nil {
+				return fmt.Errorf("failed to delete key %s: %w", string(key), err)
+			}
+			deletedCount++
+		}
+
+		return nil
+	})
+
+	if err != nil {
+		return 0, err
+	}
+
+	return deletedCount, nil
+}

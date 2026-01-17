@@ -739,3 +739,61 @@ func (s *Service) handleFileDelete(collectionID, relPath string) {
 		log.Printf("[WATCHER] Collection %s: Removed %s from cache", collectionID, relPath)
 	}
 }
+
+// UnmountCollection stops watching a collection for file changes
+func (s *Service) UnmountCollection(ctx context.Context, req *v1.UnmountCollectionRequest) (*v1.UnmountCollectionResponse, error) {
+	if req.CollectionId == "" {
+		return nil, status.Errorf(codes.InvalidArgument, "collection_id is required")
+	}
+
+	// Check if collection is mounted
+	_, wasMounted := s.watcherManager.Get(req.CollectionId)
+
+	// Remove the watcher (this will close the file watcher and cancel the context)
+	if err := s.watcherManager.Remove(req.CollectionId); err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to remove watcher: %v", err)
+	}
+
+	if wasMounted {
+		log.Printf("Unmounted collection %s", req.CollectionId)
+	}
+
+	return &v1.UnmountCollectionResponse{
+		WasMounted: wasMounted,
+	}, nil
+}
+
+// UnlinkCollection removes a collection from the application
+// This stops any file watchers, clears all cached items, and removes the collection from storage
+// It does NOT delete the .della directory on disk
+func (s *Service) UnlinkCollection(ctx context.Context, req *v1.UnlinkCollectionRequest) (*v1.UnlinkCollectionResponse, error) {
+	if req.CollectionId == "" {
+		return nil, status.Errorf(codes.InvalidArgument, "collection_id is required")
+	}
+
+	// First, unmount if mounted (stops file watchers)
+	if _, mounted := s.watcherManager.Get(req.CollectionId); mounted {
+		if err := s.watcherManager.Remove(req.CollectionId); err != nil {
+			log.Printf("Warning: failed to remove watcher for collection %s: %v", req.CollectionId, err)
+		} else {
+			log.Printf("Unmounted collection %s during unlink", req.CollectionId)
+		}
+	}
+
+	// Delete all cached metadata for this collection
+	itemsRemoved, err := collectionsinternal.DeleteCollectionMetadata(s.db, req.CollectionId)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to delete collection metadata: %v", err)
+	}
+	log.Printf("Removed %d cached items for collection %s", itemsRemoved, req.CollectionId)
+
+	// Delete the collection record from storage
+	if err := collectionsinternal.DeleteCollection(s.db, req.CollectionId); err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to delete collection: %v", err)
+	}
+	log.Printf("Unlinked collection %s", req.CollectionId)
+
+	return &v1.UnlinkCollectionResponse{
+		ItemsRemoved: int32(itemsRemoved),
+	}, nil
+}

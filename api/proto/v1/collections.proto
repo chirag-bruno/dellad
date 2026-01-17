@@ -15,6 +15,13 @@ service CollectionsService {
   // MountCollection mounts a collection, watches for file changes, and streams progress events
   rpc MountCollection(MountCollectionRequest) returns (stream MountCollectionEvent);
   
+  // UnmountCollection stops watching a collection for file changes
+  rpc UnmountCollection(UnmountCollectionRequest) returns (UnmountCollectionResponse);
+  
+  // UnlinkCollection removes a collection from the application (stops watchers, clears cache, removes from storage)
+  // Does NOT delete the .della directory on disk
+  rpc UnlinkCollection(UnlinkCollectionRequest) returns (UnlinkCollectionResponse);
+  
   // GlobalSearch searches across all mounted collections by URL, name (file path), and method
   rpc GlobalSearch(GlobalSearchRequest) returns (GlobalSearchResponse);
 }
@@ -110,4 +117,24 @@ message SearchResult {
   string method = 4;          // HTTP method (for http/graphql requests)
   string url = 5;             // Request URL (for requests)
   repeated string path_params = 6; // Path parameters extracted from URL (for requests)
+}
+
+// UnmountCollectionRequest contains the collection ID to unmount
+message UnmountCollectionRequest {
+  string collection_id = 1; // ID of the collection to unmount
+}
+
+// UnmountCollectionResponse indicates the result of unmounting
+message UnmountCollectionResponse {
+  bool was_mounted = 1; // Whether the collection was mounted before unmounting
+}
+
+// UnlinkCollectionRequest contains the collection ID to unlink
+message UnlinkCollectionRequest {
+  string collection_id = 1; // ID of the collection to unlink
+}
+
+// UnlinkCollectionResponse indicates the result of unlinking
+message UnlinkCollectionResponse {
+  int32 items_removed = 1; // Number of cached items removed
 }
