@@ -5,7 +5,9 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/fsnotify/fsnotify"
@@ -19,6 +21,114 @@ import (
 	collectionsinternal "github.com/chirag-bruno/dellad/internal/collections"
 	"github.com/chirag-bruno/dellad/internal/opencollection"
 )
+
+// parseJob represents a file to be parsed by a worker
+type parseJob struct {
+	filePath string
+	relPath  string
+	mtime    time.Time
+}
+
+// parseResult holds the result of parsing a single file
+type parseResult struct {
+	job      parseJob
+	cached   bool
+	metadata *collectionsinternal.ItemMetadata
+	progress *v1.MountProgress
+	err      error
+}
+
+// batchCacheWriter collects metadata items and writes them in batches
+type batchCacheWriter struct {
+	db        *bbolt.DB
+	items     []*collectionsinternal.ItemMetadata
+	batchSize int
+	mu        sync.Mutex
+	wg        sync.WaitGroup
+	itemsChan chan *collectionsinternal.ItemMetadata
+	done      chan struct{}
+}
+
+// newBatchCacheWriter creates a new batch cache writer
+func newBatchCacheWriter(db *bbolt.DB, batchSize int) *batchCacheWriter {
+	bcw := &batchCacheWriter{
+		db:        db,
+		items:     make([]*collectionsinternal.ItemMetadata, 0, batchSize),
+		batchSize: batchSize,
+		itemsChan: make(chan *collectionsinternal.ItemMetadata, batchSize*2),
+		done:      make(chan struct{}),
+	}
+	bcw.wg.Add(1)
+	go bcw.run()
+	return bcw
+}
+
+// run processes items from the channel and batches writes
+func (bcw *batchCacheWriter) run() {
+	defer bcw.wg.Done()
+
+	ticker := time.NewTicker(100 * time.Millisecond) // Flush every 100ms if not full
+	defer ticker.Stop()
+
+	for {
+		select {
+		case item, ok := <-bcw.itemsChan:
+			if !ok {
+				// Channel closed, flush remaining items
+				bcw.flush()
+				return
+			}
+			bcw.mu.Lock()
+			bcw.items = append(bcw.items, item)
+			shouldFlush := len(bcw.items) >= bcw.batchSize
+			bcw.mu.Unlock()
+
+			if shouldFlush {
+				bcw.flush()
+			}
+		case <-ticker.C:
+			bcw.flush()
+		case <-bcw.done:
+			// Drain remaining items from channel
+			for item := range bcw.itemsChan {
+				bcw.mu.Lock()
+				bcw.items = append(bcw.items, item)
+				bcw.mu.Unlock()
+			}
+			bcw.flush()
+			return
+		}
+	}
+}
+
+// Add queues an item to be written
+func (bcw *batchCacheWriter) Add(item *collectionsinternal.ItemMetadata) {
+	bcw.itemsChan <- item
+}
+
+// flush writes all pending items to the database
+func (bcw *batchCacheWriter) flush() {
+	bcw.mu.Lock()
+	if len(bcw.items) == 0 {
+		bcw.mu.Unlock()
+		return
+	}
+	itemsToWrite := bcw.items
+	bcw.items = make([]*collectionsinternal.ItemMetadata, 0, bcw.batchSize)
+	bcw.mu.Unlock()
+
+	if err := collectionsinternal.StoreItemMetadataBatch(bcw.db, itemsToWrite); err != nil {
+		log.Printf("[CACHE ERROR] Failed to batch write %d items: %v", len(itemsToWrite), err)
+	} else {
+		log.Printf("[CACHE] Batch wrote %d items", len(itemsToWrite))
+	}
+}
+
+// Close stops the batch writer and flushes remaining items
+func (bcw *batchCacheWriter) Close() {
+	close(bcw.itemsChan)
+	bcw.wg.Wait()
+}
 
 // Service implements CollectionsService
 type Service struct {
@@ -307,154 +417,12 @@ func (s *Service) MountCollection(req *v1.MountCollectionRequest, stream v1.Coll
 		return status.Errorf(codes.Internal, "failed to scan parsable files: %v", err)
 	}
 
-	// Process each file
-	var totalFiles, cachedFiles, processedFiles int32
-	for _, filePath := range parsableFiles {
-		// Get relative path from collection root
-		relPath, err := filepath.Rel(collection.Path, filePath)
-		if err != nil {
-			relPath = filePath // Fallback to full path
-		}
-
-		// Check cache
-		cached, err := collectionsinternal.GetItemMetadata(s.db, req.CollectionId, relPath)
-		if err != nil {
-			// Log error but continue
-			continue
-		}
-
-		// Get file modification time
-		fileInfo, err := s.fs.Stat(filePath)
-		if err != nil {
-			// Skip if file doesn't exist
-			continue
-		}
-		mtime := fileInfo.ModTime()
-
-		totalFiles++
-
-		// Check if file changed or not cached
-		if cached != nil && cached.MTime.Equal(mtime) {
-			// File unchanged, stream cached status
-			cachedFiles++
-			log.Printf("[CACHE] Collection %s: Loaded %s from cache (category: %s, type: %s, method: %s, url: %s, name: %s)",
-				req.CollectionId, relPath, cached.FileCategory, cached.Type, cached.Method, cached.URL, cached.Name)
-			if err := stream.Send(&v1.MountCollectionEvent{
-				Event: &v1.MountCollectionEvent_Progress{
-					Progress: &v1.MountProgress{
-						FilePath:     relPath,
-						FileCategory: string(cached.FileCategory),
-						ItemType:     cached.Type,
-						Method:       cached.Method,
-						Url:          cached.URL,
-						PathParams:   cached.PathParams,
-						Cached:       true,
-					},
-				},
-			}); err != nil {
-				return err
-			}
-		} else {
-			// File changed or not cached, parse and update based on collection type
-			log.Printf("[FILE] Collection %s: Reading and parsing %s", req.CollectionId, relPath)
-
-			var fileCategory collectionsinternal.FileCategory
-			var itemType, method, url, name string
-			var pathParams []string
-			var seq int
-			var parseMtime = mtime
-
-			switch collection.Type {
-			case collectionsinternal.CollectionTypeOpen:
-				metadata, err := opencollection.ParseItemMetadata(s.fs, filePath)
-				if err != nil {
-					log.Printf("[ERROR] Collection %s: Failed to parse %s: %v", req.CollectionId, relPath, err)
-					if err := stream.Send(&v1.MountCollectionEvent{
-						Event: &v1.MountCollectionEvent_Error{
-							Error: &v1.MountError{
-								Message: err.Error(),
-							},
-						},
-					}); err != nil {
-						return err
-					}
-					continue
-				}
-				fileCategory = collectionsinternal.FileCategory(metadata.FileCategory)
-				itemType = metadata.Type
-				method = metadata.Method
-				url = metadata.URL
-				pathParams = metadata.PathParams
-				name = metadata.Name
-				seq = metadata.Seq
-				parseMtime = metadata.MTime
-
-			case collectionsinternal.CollectionTypeBru:
-				metadata, err := brucollection.ParseItemMetadata(s.fs, filePath)
-				if err != nil {
-					log.Printf("[ERROR] Collection %s: Failed to parse %s: %v", req.CollectionId, relPath, err)
-					if err := stream.Send(&v1.MountCollectionEvent{
-						Event: &v1.MountCollectionEvent_Error{
-							Error: &v1.MountError{
-								Message: err.Error(),
-							},
-						},
-					}); err != nil {
-						return err
-					}
-					continue
-				}
-				fileCategory = collectionsinternal.FileCategory(metadata.FileCategory)
-				itemType = metadata.Type
-				method = metadata.Method
-				url = metadata.URL
-				pathParams = metadata.PathParams
-				name = metadata.Name
-				seq = metadata.Seq
-				parseMtime = metadata.MTime
-
-			default:
-				log.Printf("[ERROR] Collection %s: Unknown collection type %s", req.CollectionId, collection.Type)
-				continue
-			}
-
-			// Store in cache with collection ID and relative path
-			cacheMetadata := &collectionsinternal.ItemMetadata{
-				Path:         relPath,
-				FileCategory: fileCategory,
-				Type:         itemType,
-				Method:       method,
-				URL:          url,
-				PathParams:   pathParams,
-				Name:         name,
-				Seq:          seq,
-				MTime:        parseMtime,
-				CollectionID: req.CollectionId,
-			}
-			if err := collectionsinternal.StoreItemMetadata(s.db, cacheMetadata); err != nil {
-				log.Printf("[ERROR] Collection %s: Failed to store metadata for %s: %v", req.CollectionId, relPath, err)
-			} else {
-				log.Printf("[FILE] Collection %s: Processed and cached %s (category: %s, type: %s, method: %s, url: %s, name: %s)",
-					req.CollectionId, relPath, fileCategory, itemType, method, url, name)
-			}
-
-			processedFiles++
-			if err := stream.Send(&v1.MountCollectionEvent{
-				Event: &v1.MountCollectionEvent_Progress{
-					Progress: &v1.MountProgress{
-						FilePath:     relPath,
-						FileCategory: string(fileCategory),
-						ItemType:     itemType,
-						Method:       method,
-						Url:          url,
-						PathParams:   pathParams,
-						Cached:       false,
-					},
-				},
-			}); err != nil {
-				return err
-			}
-		}
+	// Use concurrent worker pool for file parsing
+	totalFiles, cachedFiles, processedFiles, err := s.mountWithWorkerPool(
+		ctx, stream, req.CollectionId, collection.Path, collection.Type, parsableFiles,
+	)
+	if err != nil {
+		return err
 	}
 
 	// Stream complete event
@@ -473,6 +441,247 @@ func (s *Service) MountCollection(req *v1.MountCollectionRequest, stream v1.Coll
 	}
 
 	return nil
+}
+
+// mountWithWorkerPool processes files concurrently using a worker pool
+func (s *Service) mountWithWorkerPool(
+	ctx context.Context,
+	stream v1.CollectionsService_MountCollectionServer,
+	collectionID string,
+	collectionPath string,
+	collectionType collectionsinternal.CollectionType,
+	parsableFiles []string,
+) (totalFiles, cachedFiles, processedFiles int32, err error) {
+	// Determine number of workers based on CPU cores
+	numWorkers := runtime.GOMAXPROCS(0)
+	if numWorkers > 8 {
+		numWorkers = 8 // Cap to avoid too much contention
+	}
+	if numWorkers < 2 {
+		numWorkers = 2 // Minimum 2 workers
+	}
+
+	log.Printf("[WORKERS] Starting %d parse workers for collection %s", numWorkers, collectionID)
+
+	// Create channels
+	jobs := make(chan parseJob, len(parsableFiles))
+	results := make(chan parseResult, len(parsableFiles))
+
+	// Create batch cache writer (batch size of 50 items)
+	cacheWriter := newBatchCacheWriter(s.db, 50)
+
+	// Start workers
+	var wg sync.WaitGroup
+	for i := 0; i < numWorkers; i++ {
+		wg.Add(1)
+		go func(workerID int) {
+			defer wg.Done()
+			s.parseWorker(ctx, workerID, jobs, results, collectionID, collectionPath, collectionType)
+		}(i)
+	}
+
+	// Send jobs in a goroutine
+	go func() {
+		for _, filePath := range parsableFiles {
+			relPath, relErr := filepath.Rel(collectionPath, filePath)
+			if relErr != nil {
+				relPath = filePath // Fallback to full path
+			}
+
+			// Get file modification time
+			fileInfo, statErr := s.fs.Stat(filePath)
+			if statErr != nil {
+				// Skip if file doesn't exist
+				continue
+			}
+
+			jobs <- parseJob{
+				filePath: filePath,
+				relPath:  relPath,
+				mtime:    fileInfo.ModTime(),
+			}
+		}
+		close(jobs)
+	}()
+
+	// Close results channel when all workers are done
+	go func() {
+		wg.Wait()
+		close(results)
+	}()
+
+	// Collect results and stream (must be sequential for gRPC stream)
+	for result := range results {
+		// Check for context cancellation
+		select {
+		case <-ctx.Done():
+			cacheWriter.Close()
+			return totalFiles, cachedFiles, processedFiles, ctx.Err()
+		default:
+		}
+
+		if result.err != nil {
+			log.Printf("[ERROR] Collection %s: Failed to parse %s: %v", collectionID, result.job.relPath, result.err)
+			if streamErr := stream.Send(&v1.MountCollectionEvent{
+				Event: &v1.MountCollectionEvent_Error{
+					Error: &v1.MountError{
+						Message: result.err.Error(),
+					},
+				},
+			}); streamErr != nil {
+				cacheWriter.Close()
+				return totalFiles, cachedFiles, processedFiles, streamErr
+			}
+			continue
+		}
+
+		totalFiles++
+
+		if result.cached {
+			cachedFiles++
+			log.Printf("[CACHE] Collection %s: Loaded %s from cache", collectionID, result.job.relPath)
+		} else {
+			processedFiles++
+			// Queue for batch cache write (non-blocking)
+			cacheWriter.Add(result.metadata)
+			log.Printf("[FILE] Collection %s: Processed %s (category: %s, type: %s, method: %s, url: %s, name: %s)",
+				collectionID, result.job.relPath, result.metadata.FileCategory, result.metadata.Type,
+				result.metadata.Method, result.metadata.URL, result.metadata.Name)
+		}
+
+		// Stream progress
+		if streamErr := stream.Send(&v1.MountCollectionEvent{
+			Event: &v1.MountCollectionEvent_Progress{
+				Progress: result.progress,
+			},
+		}); streamErr != nil {
+			cacheWriter.Close()
+			return totalFiles, cachedFiles, processedFiles, streamErr
+		}
+	}
+
+	// Close cache writer and wait for final flush
+	cacheWriter.Close()
+
+	return totalFiles, cachedFiles, processedFiles, nil
+}
+
+// parseWorker is a worker goroutine that processes parse jobs
+func (s *Service) parseWorker(
+	ctx context.Context,
+	workerID int,
+	jobs <-chan parseJob,
+	results chan<- parseResult,
+	collectionID string,
+	collectionPath string,
+	collectionType collectionsinternal.CollectionType,
+) {
+	for job := range jobs {
+		// Check for context cancellation
+		select {
+		case <-ctx.Done():
+			return
+		default:
+		}
+
+		result := parseResult{job: job}
+
+		// Check cache first (BoltDB reads are concurrent)
+		cached, cacheErr := collectionsinternal.GetItemMetadata(s.db, collectionID, job.relPath)
+		if cacheErr != nil {
+			// Log but don't fail - treat as cache miss
+			log.Printf("[WORKER %d] Cache read error for %s: %v", workerID, job.relPath, cacheErr)
+		}
+
+		// Check if file unchanged and cached
+		if cached != nil && cached.MTime.Equal(job.mtime) {
+			result.cached = true
+			result.progress = &v1.MountProgress{
+				FilePath:     job.relPath,
+				FileCategory: string(cached.FileCategory),
+				ItemType:     cached.Type,
+				Method:       cached.Method,
+				Url:          cached.URL,
+				PathParams:   cached.PathParams,
+				Cached:       true,
+			}
+			results <- result
+			continue
+		}
+
+		// Parse file based on collection type
+		var fileCategory collectionsinternal.FileCategory
+		var itemType, method, url, name string
+		var pathParams []string
+		var seq int
+		var parseMtime = job.mtime
+
+		switch collectionType {
+		case collectionsinternal.CollectionTypeOpen:
+			metadata, parseErr := opencollection.ParseItemMetadata(s.fs, job.filePath)
+			if parseErr != nil {
+				result.err = parseErr
+				results <- result
+				continue
+			}
+			fileCategory = collectionsinternal.FileCategory(metadata.FileCategory)
+			itemType = metadata.Type
+			method = metadata.Method
+			url = metadata.URL
+			pathParams = metadata.PathParams
+			name = metadata.Name
+			seq = metadata.Seq
+			parseMtime = metadata.MTime
+
+		case collectionsinternal.CollectionTypeBru:
+			metadata, parseErr := brucollection.ParseItemMetadata(s.fs, job.filePath)
+			if parseErr != nil {
+				result.err = parseErr
+				results <- result
+				continue
+			}
+			fileCategory = collectionsinternal.FileCategory(metadata.FileCategory)
+			itemType = metadata.Type
+			method = metadata.Method
+			url = metadata.URL
+			pathParams = metadata.PathParams
+			name = metadata.Name
+			seq = metadata.Seq
+			parseMtime = metadata.MTime
+
+		default:
+			result.err = status.Errorf(codes.Internal, "unknown collection type: %s", collectionType)
+			results <- result
+			continue
+		}
+
+		// Prepare metadata for cache storage
+		result.metadata = &collectionsinternal.ItemMetadata{
+			Path:         job.relPath,
+			FileCategory: fileCategory,
+			Type:         itemType,
+			Method:       method,
+			URL:          url,
+			PathParams:   pathParams,
+			Name:         name,
+			Seq:          seq,
+			MTime:        parseMtime,
+			CollectionID: collectionID,
+		}
+
+		// Prepare progress for streaming
+		result.progress = &v1.MountProgress{
+			FilePath:     job.relPath,
+			FileCategory: string(fileCategory),
+			ItemType:     itemType,
+			Method:       method,
+			Url:          url,
+			PathParams:   pathParams,
+			Cached:       false,
+		}
+
+		results <- result
+	}
 }
 
 // GlobalSearch searches across all mounted collections by URL, name (file path), and method

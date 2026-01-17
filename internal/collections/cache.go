@@ -56,6 +56,35 @@ func StoreItemMetadata(db *bbolt.DB, metadata *ItemMetadata) error {
 	})
 }
 
+// StoreItemMetadataBatch stores multiple item metadata entries in a single transaction
+// This is more efficient than calling StoreItemMetadata multiple times
+func StoreItemMetadataBatch(db *bbolt.DB, items []*ItemMetadata) error {
+	if len(items) == 0 {
+		return nil
+	}
+
+	return db.Update(func(tx *bbolt.Tx) error {
+		bucket, err := tx.CreateBucketIfNotExists([]byte(cacheBucket))
+		if err != nil {
+			return fmt.Errorf("failed to create cache bucket: %w", err)
+		}
+
+		for _, metadata := range items {
+			key := fmt.Sprintf("%s:%s", metadata.CollectionID, metadata.Path)
+			data, err := json.Marshal(metadata)
+			if err != nil {
+				return fmt.Errorf("failed to marshal metadata for %s: %w", key, err)
+			}
+
+			if err := bucket.Put([]byte(key), data); err != nil {
+				return fmt.Errorf("failed to store metadata for %s: %w", key, err)
+			}
+		}
+
+		return nil
+	})
+}
+
 // GetItemMetadata retrieves item metadata from the cache
 func GetItemMetadata(db *bbolt.DB, collectionID, path string) (*ItemMetadata, error) {
 	var metadata *ItemMetadata
