@@ -9,14 +9,25 @@ import (
 
 const collectionsBucket = "collections"
 
+// CollectionType represents the type of collection
+type CollectionType string
+
+const (
+	// CollectionTypeOpen represents an OpenCollection (opencollection.yml)
+	CollectionTypeOpen CollectionType = "open"
+	// CollectionTypeBru represents a Bruno collection (bruno.json with .bru files)
+	CollectionTypeBru CollectionType = "bru"
+)
+
 // CollectionRecord represents the data stored in the database
 type CollectionRecord struct {
-	ID      string `json:"id"`
-	Path    string `json:"path"`
-	Name    string `json:"name"`
-	Version string `json:"version"`
-	Summary string `json:"summary"`
-	Bundled bool   `json:"bundled"`
+	ID      string         `json:"id"`
+	Path    string         `json:"path"`
+	Name    string         `json:"name"`
+	Version string         `json:"version"`
+	Summary string         `json:"summary"`
+	Bundled bool           `json:"bundled"`
+	Type    CollectionType `json:"type"`
 }
 
 // ListAllCollections retrieves all collection records from the database
@@ -76,4 +87,25 @@ func GetCollection(db *bbolt.DB, id string) (*CollectionRecord, error) {
 	}
 
 	return record, nil
+}
+
+// StoreCollection stores a collection record in the database
+func StoreCollection(db *bbolt.DB, record CollectionRecord) error {
+	return db.Update(func(tx *bbolt.Tx) error {
+		bucket, err := tx.CreateBucketIfNotExists([]byte(collectionsBucket))
+		if err != nil {
+			return fmt.Errorf("failed to create collections bucket: %w", err)
+		}
+
+		data, err := json.Marshal(record)
+		if err != nil {
+			return fmt.Errorf("failed to marshal collection record: %w", err)
+		}
+
+		if err := bucket.Put([]byte(record.ID), data); err != nil {
+			return fmt.Errorf("failed to store collection: %w", err)
+		}
+
+		return nil
+	})
 }

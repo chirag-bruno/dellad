@@ -19,6 +19,7 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	CollectionsService_LinkCollection_FullMethodName  = "/dellad.v1.CollectionsService/LinkCollection"
 	CollectionsService_ListCollections_FullMethodName = "/dellad.v1.CollectionsService/ListCollections"
 	CollectionsService_MountCollection_FullMethodName = "/dellad.v1.CollectionsService/MountCollection"
 	CollectionsService_GlobalSearch_FullMethodName    = "/dellad.v1.CollectionsService/GlobalSearch"
@@ -30,6 +31,8 @@ const (
 //
 // CollectionsService provides methods for managing collections
 type CollectionsServiceClient interface {
+	// LinkCollection validates and registers a collection directory (auto-detects OpenCollection or Bruno format)
+	LinkCollection(ctx context.Context, in *LinkCollectionRequest, opts ...grpc.CallOption) (*LinkCollectionResponse, error)
 	// ListCollections returns all registered collections
 	ListCollections(ctx context.Context, in *ListCollectionsRequest, opts ...grpc.CallOption) (*ListCollectionsResponse, error)
 	// MountCollection mounts a collection, watches for file changes, and streams progress events
@@ -44,6 +47,16 @@ type collectionsServiceClient struct {
 
 func NewCollectionsServiceClient(cc grpc.ClientConnInterface) CollectionsServiceClient {
 	return &collectionsServiceClient{cc}
+}
+
+func (c *collectionsServiceClient) LinkCollection(ctx context.Context, in *LinkCollectionRequest, opts ...grpc.CallOption) (*LinkCollectionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LinkCollectionResponse)
+	err := c.cc.Invoke(ctx, CollectionsService_LinkCollection_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *collectionsServiceClient) ListCollections(ctx context.Context, in *ListCollectionsRequest, opts ...grpc.CallOption) (*ListCollectionsResponse, error) {
@@ -91,6 +104,8 @@ func (c *collectionsServiceClient) GlobalSearch(ctx context.Context, in *GlobalS
 //
 // CollectionsService provides methods for managing collections
 type CollectionsServiceServer interface {
+	// LinkCollection validates and registers a collection directory (auto-detects OpenCollection or Bruno format)
+	LinkCollection(context.Context, *LinkCollectionRequest) (*LinkCollectionResponse, error)
 	// ListCollections returns all registered collections
 	ListCollections(context.Context, *ListCollectionsRequest) (*ListCollectionsResponse, error)
 	// MountCollection mounts a collection, watches for file changes, and streams progress events
@@ -107,6 +122,9 @@ type CollectionsServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedCollectionsServiceServer struct{}
 
+func (UnimplementedCollectionsServiceServer) LinkCollection(context.Context, *LinkCollectionRequest) (*LinkCollectionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method LinkCollection not implemented")
+}
 func (UnimplementedCollectionsServiceServer) ListCollections(context.Context, *ListCollectionsRequest) (*ListCollectionsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListCollections not implemented")
 }
@@ -135,6 +153,24 @@ func RegisterCollectionsServiceServer(s grpc.ServiceRegistrar, srv CollectionsSe
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&CollectionsService_ServiceDesc, srv)
+}
+
+func _CollectionsService_LinkCollection_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LinkCollectionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CollectionsServiceServer).LinkCollection(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CollectionsService_LinkCollection_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CollectionsServiceServer).LinkCollection(ctx, req.(*LinkCollectionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _CollectionsService_ListCollections_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -191,6 +227,10 @@ var CollectionsService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "dellad.v1.CollectionsService",
 	HandlerType: (*CollectionsServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "LinkCollection",
+			Handler:    _CollectionsService_LinkCollection_Handler,
+		},
 		{
 			MethodName: "ListCollections",
 			Handler:    _CollectionsService_ListCollections_Handler,

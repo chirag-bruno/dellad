@@ -21,6 +21,144 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// LinkCollectionRequest contains the path to the collection directory
+type LinkCollectionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"` // Path to the collection directory
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LinkCollectionRequest) Reset() {
+	*x = LinkCollectionRequest{}
+	mi := &file_collections_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LinkCollectionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LinkCollectionRequest) ProtoMessage() {}
+
+func (x *LinkCollectionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_collections_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LinkCollectionRequest.ProtoReflect.Descriptor instead.
+func (*LinkCollectionRequest) Descriptor() ([]byte, []int) {
+	return file_collections_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *LinkCollectionRequest) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+// LinkCollectionResponse contains the registered collection information
+type LinkCollectionResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`                                               // Stable ID generated from the path
+	Path           string                 `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`                                           // Normalized absolute path to the collection
+	Name           string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`                                           // Collection name
+	Version        string                 `protobuf:"bytes,4,opt,name=version,proto3" json:"version,omitempty"`                                     // Collection version
+	Summary        string                 `protobuf:"bytes,5,opt,name=summary,proto3" json:"summary,omitempty"`                                     // Collection summary (may be empty for Bruno collections)
+	Bundled        bool                   `protobuf:"varint,6,opt,name=bundled,proto3" json:"bundled,omitempty"`                                    // Whether the collection is bundled
+	CollectionType string                 `protobuf:"bytes,7,opt,name=collection_type,json=collectionType,proto3" json:"collection_type,omitempty"` // Collection type: "open" or "bru"
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *LinkCollectionResponse) Reset() {
+	*x = LinkCollectionResponse{}
+	mi := &file_collections_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LinkCollectionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LinkCollectionResponse) ProtoMessage() {}
+
+func (x *LinkCollectionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_collections_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LinkCollectionResponse.ProtoReflect.Descriptor instead.
+func (*LinkCollectionResponse) Descriptor() ([]byte, []int) {
+	return file_collections_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *LinkCollectionResponse) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *LinkCollectionResponse) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *LinkCollectionResponse) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *LinkCollectionResponse) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *LinkCollectionResponse) GetSummary() string {
+	if x != nil {
+		return x.Summary
+	}
+	return ""
+}
+
+func (x *LinkCollectionResponse) GetBundled() bool {
+	if x != nil {
+		return x.Bundled
+	}
+	return false
+}
+
+func (x *LinkCollectionResponse) GetCollectionType() string {
+	if x != nil {
+		return x.CollectionType
+	}
+	return ""
+}
+
 // ListCollectionsRequest is an empty request for listing all collections
 type ListCollectionsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -30,7 +168,7 @@ type ListCollectionsRequest struct {
 
 func (x *ListCollectionsRequest) Reset() {
 	*x = ListCollectionsRequest{}
-	mi := &file_collections_proto_msgTypes[0]
+	mi := &file_collections_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42,7 +180,7 @@ func (x *ListCollectionsRequest) String() string {
 func (*ListCollectionsRequest) ProtoMessage() {}
 
 func (x *ListCollectionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_collections_proto_msgTypes[0]
+	mi := &file_collections_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -55,7 +193,7 @@ func (x *ListCollectionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCollectionsRequest.ProtoReflect.Descriptor instead.
 func (*ListCollectionsRequest) Descriptor() ([]byte, []int) {
-	return file_collections_proto_rawDescGZIP(), []int{0}
+	return file_collections_proto_rawDescGZIP(), []int{2}
 }
 
 // ListCollectionsResponse contains a list of all registered collections
@@ -68,7 +206,7 @@ type ListCollectionsResponse struct {
 
 func (x *ListCollectionsResponse) Reset() {
 	*x = ListCollectionsResponse{}
-	mi := &file_collections_proto_msgTypes[1]
+	mi := &file_collections_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -80,7 +218,7 @@ func (x *ListCollectionsResponse) String() string {
 func (*ListCollectionsResponse) ProtoMessage() {}
 
 func (x *ListCollectionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_collections_proto_msgTypes[1]
+	mi := &file_collections_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -93,7 +231,7 @@ func (x *ListCollectionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCollectionsResponse.ProtoReflect.Descriptor instead.
 func (*ListCollectionsResponse) Descriptor() ([]byte, []int) {
-	return file_collections_proto_rawDescGZIP(), []int{1}
+	return file_collections_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ListCollectionsResponse) GetCollections() []*CollectionInfo {
@@ -105,20 +243,21 @@ func (x *ListCollectionsResponse) GetCollections() []*CollectionInfo {
 
 // CollectionInfo contains information about a collection
 type CollectionInfo struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`            // Stable ID generated from the path
-	Path          string                 `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`        // Normalized absolute path to the collection
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`        // Collection name from info.name
-	Version       string                 `protobuf:"bytes,4,opt,name=version,proto3" json:"version,omitempty"`  // Collection version from info.version
-	Summary       string                 `protobuf:"bytes,5,opt,name=summary,proto3" json:"summary,omitempty"`  // Collection summary from info.summary
-	Bundled       bool                   `protobuf:"varint,6,opt,name=bundled,proto3" json:"bundled,omitempty"` // Whether the collection is bundled
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`                                               // Stable ID generated from the path
+	Path           string                 `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`                                           // Normalized absolute path to the collection
+	Name           string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`                                           // Collection name
+	Version        string                 `protobuf:"bytes,4,opt,name=version,proto3" json:"version,omitempty"`                                     // Collection version
+	Summary        string                 `protobuf:"bytes,5,opt,name=summary,proto3" json:"summary,omitempty"`                                     // Collection summary
+	Bundled        bool                   `protobuf:"varint,6,opt,name=bundled,proto3" json:"bundled,omitempty"`                                    // Whether the collection is bundled
+	CollectionType string                 `protobuf:"bytes,7,opt,name=collection_type,json=collectionType,proto3" json:"collection_type,omitempty"` // Collection type: "open" or "bru"
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CollectionInfo) Reset() {
 	*x = CollectionInfo{}
-	mi := &file_collections_proto_msgTypes[2]
+	mi := &file_collections_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -130,7 +269,7 @@ func (x *CollectionInfo) String() string {
 func (*CollectionInfo) ProtoMessage() {}
 
 func (x *CollectionInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_collections_proto_msgTypes[2]
+	mi := &file_collections_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -143,7 +282,7 @@ func (x *CollectionInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CollectionInfo.ProtoReflect.Descriptor instead.
 func (*CollectionInfo) Descriptor() ([]byte, []int) {
-	return file_collections_proto_rawDescGZIP(), []int{2}
+	return file_collections_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CollectionInfo) GetId() string {
@@ -188,6 +327,13 @@ func (x *CollectionInfo) GetBundled() bool {
 	return false
 }
 
+func (x *CollectionInfo) GetCollectionType() string {
+	if x != nil {
+		return x.CollectionType
+	}
+	return ""
+}
+
 // MountCollectionRequest contains the collection ID to mount
 type MountCollectionRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -198,7 +344,7 @@ type MountCollectionRequest struct {
 
 func (x *MountCollectionRequest) Reset() {
 	*x = MountCollectionRequest{}
-	mi := &file_collections_proto_msgTypes[3]
+	mi := &file_collections_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -210,7 +356,7 @@ func (x *MountCollectionRequest) String() string {
 func (*MountCollectionRequest) ProtoMessage() {}
 
 func (x *MountCollectionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_collections_proto_msgTypes[3]
+	mi := &file_collections_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -223,7 +369,7 @@ func (x *MountCollectionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MountCollectionRequest.ProtoReflect.Descriptor instead.
 func (*MountCollectionRequest) Descriptor() ([]byte, []int) {
-	return file_collections_proto_rawDescGZIP(), []int{3}
+	return file_collections_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *MountCollectionRequest) GetCollectionId() string {
@@ -248,7 +394,7 @@ type MountCollectionEvent struct {
 
 func (x *MountCollectionEvent) Reset() {
 	*x = MountCollectionEvent{}
-	mi := &file_collections_proto_msgTypes[4]
+	mi := &file_collections_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -260,7 +406,7 @@ func (x *MountCollectionEvent) String() string {
 func (*MountCollectionEvent) ProtoMessage() {}
 
 func (x *MountCollectionEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_collections_proto_msgTypes[4]
+	mi := &file_collections_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -273,7 +419,7 @@ func (x *MountCollectionEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MountCollectionEvent.ProtoReflect.Descriptor instead.
 func (*MountCollectionEvent) Descriptor() ([]byte, []int) {
-	return file_collections_proto_rawDescGZIP(), []int{4}
+	return file_collections_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *MountCollectionEvent) GetEvent() isMountCollectionEvent_Event {
@@ -347,7 +493,7 @@ type MountProgress struct {
 
 func (x *MountProgress) Reset() {
 	*x = MountProgress{}
-	mi := &file_collections_proto_msgTypes[5]
+	mi := &file_collections_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -359,7 +505,7 @@ func (x *MountProgress) String() string {
 func (*MountProgress) ProtoMessage() {}
 
 func (x *MountProgress) ProtoReflect() protoreflect.Message {
-	mi := &file_collections_proto_msgTypes[5]
+	mi := &file_collections_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -372,7 +518,7 @@ func (x *MountProgress) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MountProgress.ProtoReflect.Descriptor instead.
 func (*MountProgress) Descriptor() ([]byte, []int) {
-	return file_collections_proto_rawDescGZIP(), []int{5}
+	return file_collections_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *MountProgress) GetFilePath() string {
@@ -427,7 +573,7 @@ type MountError struct {
 
 func (x *MountError) Reset() {
 	*x = MountError{}
-	mi := &file_collections_proto_msgTypes[6]
+	mi := &file_collections_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -439,7 +585,7 @@ func (x *MountError) String() string {
 func (*MountError) ProtoMessage() {}
 
 func (x *MountError) ProtoReflect() protoreflect.Message {
-	mi := &file_collections_proto_msgTypes[6]
+	mi := &file_collections_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -452,7 +598,7 @@ func (x *MountError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MountError.ProtoReflect.Descriptor instead.
 func (*MountError) Descriptor() ([]byte, []int) {
-	return file_collections_proto_rawDescGZIP(), []int{6}
+	return file_collections_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *MountError) GetMessage() string {
@@ -474,7 +620,7 @@ type MountComplete struct {
 
 func (x *MountComplete) Reset() {
 	*x = MountComplete{}
-	mi := &file_collections_proto_msgTypes[7]
+	mi := &file_collections_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -486,7 +632,7 @@ func (x *MountComplete) String() string {
 func (*MountComplete) ProtoMessage() {}
 
 func (x *MountComplete) ProtoReflect() protoreflect.Message {
-	mi := &file_collections_proto_msgTypes[7]
+	mi := &file_collections_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -499,7 +645,7 @@ func (x *MountComplete) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MountComplete.ProtoReflect.Descriptor instead.
 func (*MountComplete) Descriptor() ([]byte, []int) {
-	return file_collections_proto_rawDescGZIP(), []int{7}
+	return file_collections_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *MountComplete) GetTotalFiles() int32 {
@@ -533,7 +679,7 @@ type GlobalSearchRequest struct {
 
 func (x *GlobalSearchRequest) Reset() {
 	*x = GlobalSearchRequest{}
-	mi := &file_collections_proto_msgTypes[8]
+	mi := &file_collections_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -545,7 +691,7 @@ func (x *GlobalSearchRequest) String() string {
 func (*GlobalSearchRequest) ProtoMessage() {}
 
 func (x *GlobalSearchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_collections_proto_msgTypes[8]
+	mi := &file_collections_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -558,7 +704,7 @@ func (x *GlobalSearchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GlobalSearchRequest.ProtoReflect.Descriptor instead.
 func (*GlobalSearchRequest) Descriptor() ([]byte, []int) {
-	return file_collections_proto_rawDescGZIP(), []int{8}
+	return file_collections_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GlobalSearchRequest) GetSearchTerm() string {
@@ -578,7 +724,7 @@ type GlobalSearchResponse struct {
 
 func (x *GlobalSearchResponse) Reset() {
 	*x = GlobalSearchResponse{}
-	mi := &file_collections_proto_msgTypes[9]
+	mi := &file_collections_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -590,7 +736,7 @@ func (x *GlobalSearchResponse) String() string {
 func (*GlobalSearchResponse) ProtoMessage() {}
 
 func (x *GlobalSearchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_collections_proto_msgTypes[9]
+	mi := &file_collections_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -603,7 +749,7 @@ func (x *GlobalSearchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GlobalSearchResponse.ProtoReflect.Descriptor instead.
 func (*GlobalSearchResponse) Descriptor() ([]byte, []int) {
-	return file_collections_proto_rawDescGZIP(), []int{9}
+	return file_collections_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GlobalSearchResponse) GetItems() []*SearchResult {
@@ -628,7 +774,7 @@ type SearchResult struct {
 
 func (x *SearchResult) Reset() {
 	*x = SearchResult{}
-	mi := &file_collections_proto_msgTypes[10]
+	mi := &file_collections_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -640,7 +786,7 @@ func (x *SearchResult) String() string {
 func (*SearchResult) ProtoMessage() {}
 
 func (x *SearchResult) ProtoReflect() protoreflect.Message {
-	mi := &file_collections_proto_msgTypes[10]
+	mi := &file_collections_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -653,7 +799,7 @@ func (x *SearchResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchResult.ProtoReflect.Descriptor instead.
 func (*SearchResult) Descriptor() ([]byte, []int) {
-	return file_collections_proto_rawDescGZIP(), []int{10}
+	return file_collections_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *SearchResult) GetCollectionId() string {
@@ -702,17 +848,28 @@ var File_collections_proto protoreflect.FileDescriptor
 
 const file_collections_proto_rawDesc = "" +
 	"\n" +
-	"\x11collections.proto\x12\tdellad.v1\"\x18\n" +
+	"\x11collections.proto\x12\tdellad.v1\"+\n" +
+	"\x15LinkCollectionRequest\x12\x12\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\"\xc7\x01\n" +
+	"\x16LinkCollectionResponse\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x18\n" +
+	"\aversion\x18\x04 \x01(\tR\aversion\x12\x18\n" +
+	"\asummary\x18\x05 \x01(\tR\asummary\x12\x18\n" +
+	"\abundled\x18\x06 \x01(\bR\abundled\x12'\n" +
+	"\x0fcollection_type\x18\a \x01(\tR\x0ecollectionType\"\x18\n" +
 	"\x16ListCollectionsRequest\"V\n" +
 	"\x17ListCollectionsResponse\x12;\n" +
-	"\vcollections\x18\x01 \x03(\v2\x19.dellad.v1.CollectionInfoR\vcollections\"\x96\x01\n" +
+	"\vcollections\x18\x01 \x03(\v2\x19.dellad.v1.CollectionInfoR\vcollections\"\xbf\x01\n" +
 	"\x0eCollectionInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04path\x18\x02 \x01(\tR\x04path\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x18\n" +
 	"\aversion\x18\x04 \x01(\tR\aversion\x12\x18\n" +
 	"\asummary\x18\x05 \x01(\tR\asummary\x12\x18\n" +
-	"\abundled\x18\x06 \x01(\bR\abundled\"=\n" +
+	"\abundled\x18\x06 \x01(\bR\abundled\x12'\n" +
+	"\x0fcollection_type\x18\a \x01(\tR\x0ecollectionType\"=\n" +
 	"\x16MountCollectionRequest\x12#\n" +
 	"\rcollection_id\x18\x01 \x01(\tR\fcollectionId\"\xbe\x01\n" +
 	"\x14MountCollectionEvent\x126\n" +
@@ -748,8 +905,9 @@ const file_collections_proto_rawDesc = "" +
 	"\x06method\x18\x04 \x01(\tR\x06method\x12\x10\n" +
 	"\x03url\x18\x05 \x01(\tR\x03url\x12\x1f\n" +
 	"\vpath_params\x18\x06 \x03(\tR\n" +
-	"pathParams2\x98\x02\n" +
-	"\x12CollectionsService\x12X\n" +
+	"pathParams2\xef\x02\n" +
+	"\x12CollectionsService\x12U\n" +
+	"\x0eLinkCollection\x12 .dellad.v1.LinkCollectionRequest\x1a!.dellad.v1.LinkCollectionResponse\x12X\n" +
 	"\x0fListCollections\x12!.dellad.v1.ListCollectionsRequest\x1a\".dellad.v1.ListCollectionsResponse\x12W\n" +
 	"\x0fMountCollection\x12!.dellad.v1.MountCollectionRequest\x1a\x1f.dellad.v1.MountCollectionEvent0\x01\x12O\n" +
 	"\fGlobalSearch\x12\x1e.dellad.v1.GlobalSearchRequest\x1a\x1f.dellad.v1.GlobalSearchResponseB0Z.github.com/chirag-bruno/dellad/gen/proto/v1;v1b\x06proto3"
@@ -766,34 +924,38 @@ func file_collections_proto_rawDescGZIP() []byte {
 	return file_collections_proto_rawDescData
 }
 
-var file_collections_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_collections_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_collections_proto_goTypes = []any{
-	(*ListCollectionsRequest)(nil),  // 0: dellad.v1.ListCollectionsRequest
-	(*ListCollectionsResponse)(nil), // 1: dellad.v1.ListCollectionsResponse
-	(*CollectionInfo)(nil),          // 2: dellad.v1.CollectionInfo
-	(*MountCollectionRequest)(nil),  // 3: dellad.v1.MountCollectionRequest
-	(*MountCollectionEvent)(nil),    // 4: dellad.v1.MountCollectionEvent
-	(*MountProgress)(nil),           // 5: dellad.v1.MountProgress
-	(*MountError)(nil),              // 6: dellad.v1.MountError
-	(*MountComplete)(nil),           // 7: dellad.v1.MountComplete
-	(*GlobalSearchRequest)(nil),     // 8: dellad.v1.GlobalSearchRequest
-	(*GlobalSearchResponse)(nil),    // 9: dellad.v1.GlobalSearchResponse
-	(*SearchResult)(nil),            // 10: dellad.v1.SearchResult
+	(*LinkCollectionRequest)(nil),   // 0: dellad.v1.LinkCollectionRequest
+	(*LinkCollectionResponse)(nil),  // 1: dellad.v1.LinkCollectionResponse
+	(*ListCollectionsRequest)(nil),  // 2: dellad.v1.ListCollectionsRequest
+	(*ListCollectionsResponse)(nil), // 3: dellad.v1.ListCollectionsResponse
+	(*CollectionInfo)(nil),          // 4: dellad.v1.CollectionInfo
+	(*MountCollectionRequest)(nil),  // 5: dellad.v1.MountCollectionRequest
+	(*MountCollectionEvent)(nil),    // 6: dellad.v1.MountCollectionEvent
+	(*MountProgress)(nil),           // 7: dellad.v1.MountProgress
+	(*MountError)(nil),              // 8: dellad.v1.MountError
+	(*MountComplete)(nil),           // 9: dellad.v1.MountComplete
+	(*GlobalSearchRequest)(nil),     // 10: dellad.v1.GlobalSearchRequest
+	(*GlobalSearchResponse)(nil),    // 11: dellad.v1.GlobalSearchResponse
+	(*SearchResult)(nil),            // 12: dellad.v1.SearchResult
 }
 var file_collections_proto_depIdxs = []int32{
-	2,  // 0: dellad.v1.ListCollectionsResponse.collections:type_name -> dellad.v1.CollectionInfo
-	5,  // 1: dellad.v1.MountCollectionEvent.progress:type_name -> dellad.v1.MountProgress
-	6,  // 2: dellad.v1.MountCollectionEvent.error:type_name -> dellad.v1.MountError
-	7,  // 3: dellad.v1.MountCollectionEvent.complete:type_name -> dellad.v1.MountComplete
-	10, // 4: dellad.v1.GlobalSearchResponse.items:type_name -> dellad.v1.SearchResult
-	0,  // 5: dellad.v1.CollectionsService.ListCollections:input_type -> dellad.v1.ListCollectionsRequest
-	3,  // 6: dellad.v1.CollectionsService.MountCollection:input_type -> dellad.v1.MountCollectionRequest
-	8,  // 7: dellad.v1.CollectionsService.GlobalSearch:input_type -> dellad.v1.GlobalSearchRequest
-	1,  // 8: dellad.v1.CollectionsService.ListCollections:output_type -> dellad.v1.ListCollectionsResponse
-	4,  // 9: dellad.v1.CollectionsService.MountCollection:output_type -> dellad.v1.MountCollectionEvent
-	9,  // 10: dellad.v1.CollectionsService.GlobalSearch:output_type -> dellad.v1.GlobalSearchResponse
-	8,  // [8:11] is the sub-list for method output_type
-	5,  // [5:8] is the sub-list for method input_type
+	4,  // 0: dellad.v1.ListCollectionsResponse.collections:type_name -> dellad.v1.CollectionInfo
+	7,  // 1: dellad.v1.MountCollectionEvent.progress:type_name -> dellad.v1.MountProgress
+	8,  // 2: dellad.v1.MountCollectionEvent.error:type_name -> dellad.v1.MountError
+	9,  // 3: dellad.v1.MountCollectionEvent.complete:type_name -> dellad.v1.MountComplete
+	12, // 4: dellad.v1.GlobalSearchResponse.items:type_name -> dellad.v1.SearchResult
+	0,  // 5: dellad.v1.CollectionsService.LinkCollection:input_type -> dellad.v1.LinkCollectionRequest
+	2,  // 6: dellad.v1.CollectionsService.ListCollections:input_type -> dellad.v1.ListCollectionsRequest
+	5,  // 7: dellad.v1.CollectionsService.MountCollection:input_type -> dellad.v1.MountCollectionRequest
+	10, // 8: dellad.v1.CollectionsService.GlobalSearch:input_type -> dellad.v1.GlobalSearchRequest
+	1,  // 9: dellad.v1.CollectionsService.LinkCollection:output_type -> dellad.v1.LinkCollectionResponse
+	3,  // 10: dellad.v1.CollectionsService.ListCollections:output_type -> dellad.v1.ListCollectionsResponse
+	6,  // 11: dellad.v1.CollectionsService.MountCollection:output_type -> dellad.v1.MountCollectionEvent
+	11, // 12: dellad.v1.CollectionsService.GlobalSearch:output_type -> dellad.v1.GlobalSearchResponse
+	9,  // [9:13] is the sub-list for method output_type
+	5,  // [5:9] is the sub-list for method input_type
 	5,  // [5:5] is the sub-list for extension type_name
 	5,  // [5:5] is the sub-list for extension extendee
 	0,  // [0:5] is the sub-list for field type_name
@@ -804,7 +966,7 @@ func file_collections_proto_init() {
 	if File_collections_proto != nil {
 		return
 	}
-	file_collections_proto_msgTypes[4].OneofWrappers = []any{
+	file_collections_proto_msgTypes[6].OneofWrappers = []any{
 		(*MountCollectionEvent_Progress)(nil),
 		(*MountCollectionEvent_Error)(nil),
 		(*MountCollectionEvent_Complete)(nil),
@@ -815,7 +977,7 @@ func file_collections_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_collections_proto_rawDesc), len(file_collections_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

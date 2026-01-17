@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/fsnotify/fsnotify"
 	"github.com/spf13/afero"
@@ -14,6 +15,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	v1 "github.com/chirag-bruno/dellad/gen/proto/v1"
+	"github.com/chirag-bruno/dellad/internal/brucollection"
 	collectionsinternal "github.com/chirag-bruno/dellad/internal/collections"
 	"github.com/chirag-bruno/dellad/internal/opencollection"
 )
@@ -35,6 +37,202 @@ func New(db *bbolt.DB, fs afero.Fs) *Service {
 	}
 }
 
+// LinkCollection validates and registers a collection directory
+// It auto-detects whether the collection is OpenCollection (opencollection.yml) or Bruno (bruno.json)
+func (s *Service) LinkCollection(ctx context.Context, req *v1.LinkCollectionRequest) (*v1.LinkCollectionResponse, error) {
+	if req.Path == "" {
+		return nil, status.Errorf(codes.InvalidArgument, "path is required")
+	}
+
+	// Normalize the path
+	normalizedPath, err := normalizePath(req.Path)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "failed to normalize path: %v", err)
+	}
+
+	// Validate that the path is a directory
+	if err := validateDirectory(s.fs, normalizedPath); err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "invalid directory: %v", err)
+	}
+
+	// Detect collection type
+	collectionType, err := collectionsinternal.DetectCollectionType(s.fs, normalizedPath)
+	if err != nil {
+		return nil, status.Errorf(codes.NotFound, "failed to detect collection type: %v", err)
+	}
+
+	// Delegate to appropriate loader based on type
+	switch collectionType {
+	case collectionsinternal.CollectionTypeOpen:
+		return s.linkOpenCollection(ctx, normalizedPath)
+	case collectionsinternal.CollectionTypeBru:
+		return s.linkBruCollection(ctx, normalizedPath)
+	default:
+		return nil, status.Errorf(codes.Internal, "unknown collection type: %s", collectionType)
+	}
+}
+
+// linkOpenCollection handles linking an OpenCollection
+func (s *Service) linkOpenCollection(ctx context.Context, normalizedPath string) (*v1.LinkCollectionResponse, error) {
+	// Find the opencollection file
+	collectionFile, err := opencollection.FindOpenCollectionFile(s.fs, normalizedPath)
+	if err != nil {
+		return nil, status.Errorf(codes.NotFound, "failed to find opencollection file: %v", err)
+	}
+
+	// Parse the collection file
+	collection, err := opencollection.ParseCollectionFile(s.fs, collectionFile)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "failed to parse collection file: %v", err)
+	}
+
+	// Generate stable ID from normalized path
+	stableID := opencollection.GenerateStableID(normalizedPath)
+
+	// Handle .della directory and metadata
+	if err := s.handleDellaMetadata(normalizedPath, stableID, collection.Info.Name, collection.Info.Version, collection.Info.Summary); err != nil {
+		return nil, err
+	}
+
+	// Create and store collection record
+	record := collectionsinternal.CollectionRecord{
+		ID:      stableID,
+		Path:    normalizedPath,
+		Name:    collection.Info.Name,
+		Version: collection.Info.Version,
+		Summary: collection.Info.Summary,
+		Bundled: collection.Bundled,
+		Type:    collectionsinternal.CollectionTypeOpen,
+	}
+
+	if err := collectionsinternal.StoreCollection(s.db, record); err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to store collection: %v", err)
+	}
+
+	return &v1.LinkCollectionResponse{
+		Id:             record.ID,
+		Path:           record.Path,
+		Name:           record.Name,
+		Version:        record.Version,
+		Summary:        record.Summary,
+		Bundled:        record.Bundled,
+		CollectionType: string(record.Type),
+	}, nil
+}
+
+// linkBruCollection handles linking a Bruno collection
+func (s *Service) linkBruCollection(ctx context.Context, normalizedPath string) (*v1.LinkCollectionResponse, error) {
+	// Find the bruno.json file
+	brunoJsonFile, err := brucollection.FindBrunoJsonFile(s.fs, normalizedPath)
+	if err != nil {
+		return nil, status.Errorf(codes.NotFound, "failed to find bruno.json file: %v", err)
+	}
+
+	// Parse the bruno.json file
+	brunoJson, err := brucollection.ParseBrunoJson(s.fs, brunoJsonFile)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "failed to parse bruno.json file: %v", err)
+	}
+
+	// Generate stable ID from normalized path
+	stableID := brucollection.GenerateStableID(normalizedPath)
+
+	// Handle .della directory and metadata
+	if err := s.handleDellaMetadata(normalizedPath, stableID, brunoJson.Name, brunoJson.Version, ""); err != nil {
+		return nil, err
+	}
+
+	// Create and store collection record
+	record := collectionsinternal.CollectionRecord{
+		ID:      stableID,
+		Path:    normalizedPath,
+		Name:    brunoJson.Name,
+		Version: brunoJson.Version,
+		Summary: "",
+		Bundled: false,
+		Type:    collectionsinternal.CollectionTypeBru,
+	}
+
+	if err := collectionsinternal.StoreCollection(s.db, record); err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to store collection: %v", err)
+	}
+
+	return &v1.LinkCollectionResponse{
+		Id:             record.ID,
+		Path:           record.Path,
+		Name:           record.Name,
+		Version:        record.Version,
+		Summary:        record.Summary,
+		Bundled:        record.Bundled,
+		CollectionType: string(record.Type),
+	}, nil
+}
+
+// handleDellaMetadata manages the .della directory and della.yml metadata
+func (s *Service) handleDellaMetadata(normalizedPath, stableID, name, version, summary string) error {
+	dellaExists, err := opencollection.DellaExists(s.fs, normalizedPath)
+	if err != nil {
+		return status.Errorf(codes.Internal, "failed to check .della directory: %v", err)
+	}
+
+	metadata := &opencollection.DellaMetadata{
+		ID:      stableID,
+		Name:    name,
+		Version: version,
+		Summary: summary,
+	}
+
+	if dellaExists {
+		existingMetadata, err := opencollection.ReadDellaMetadata(s.fs, normalizedPath)
+		if err != nil {
+			return status.Errorf(codes.Internal, "failed to read della.yml: %v", err)
+		}
+		if existingMetadata != nil {
+			// Update with current values
+			if err := opencollection.WriteDellaMetadata(s.fs, normalizedPath, metadata); err != nil {
+				return status.Errorf(codes.Internal, "failed to update della.yml: %v", err)
+			}
+		} else {
+			if err := opencollection.WriteDellaMetadata(s.fs, normalizedPath, metadata); err != nil {
+				return status.Errorf(codes.Internal, "failed to create della.yml: %v", err)
+			}
+		}
+	} else {
+		if err := opencollection.WriteDellaMetadata(s.fs, normalizedPath, metadata); err != nil {
+			return status.Errorf(codes.Internal, "failed to create .della directory and della.yml: %v", err)
+		}
+	}
+
+	return nil
+}
+
+// normalizePath resolves the path to an absolute, cleaned path
+func normalizePath(path string) (string, error) {
+	if filepath.IsAbs(path) {
+		return filepath.Clean(path), nil
+	}
+	absPath, err := filepath.Abs(path)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Clean(absPath), nil
+}
+
+// validateDirectory checks if the path exists and is a directory
+func validateDirectory(fs afero.Fs, path string) error {
+	info, err := fs.Stat(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return err
+		}
+		return err
+	}
+	if !info.IsDir() {
+		return os.ErrInvalid
+	}
+	return nil
+}
+
 // ListCollections returns all registered collections
 func (s *Service) ListCollections(ctx context.Context, req *v1.ListCollectionsRequest) (*v1.ListCollectionsResponse, error) {
 	// Retrieve all collections from the database
@@ -47,12 +245,13 @@ func (s *Service) ListCollections(ctx context.Context, req *v1.ListCollectionsRe
 	collections := make([]*v1.CollectionInfo, 0, len(records))
 	for _, record := range records {
 		collections = append(collections, &v1.CollectionInfo{
-			Id:      record.ID,
-			Path:    record.Path,
-			Name:    record.Name,
-			Version: record.Version,
-			Summary: record.Summary,
-			Bundled: record.Bundled,
+			Id:             record.ID,
+			Path:           record.Path,
+			Name:           record.Name,
+			Version:        record.Version,
+			Summary:        record.Summary,
+			Bundled:        record.Bundled,
+			CollectionType: string(record.Type),
 		})
 	}
 
@@ -97,13 +296,13 @@ func (s *Service) MountCollection(req *v1.MountCollectionRequest, stream v1.Coll
 		return status.Errorf(codes.AlreadyExists, "collection %s is already mounted", req.CollectionId)
 	}
 
-	log.Printf("Mounting collection %s at %s", req.CollectionId, collection.Path)
+	log.Printf("Mounting collection %s (type: %s) at %s", req.CollectionId, collection.Type, collection.Path)
 
 	// Start background goroutine for watcher events (silent updates)
-	go s.handleWatcherEvents(ctx, cw, req.CollectionId, collection.Path)
+	go s.handleWatcherEvents(ctx, cw, req.CollectionId, collection.Path, collection.Type)
 
-	// Scan directory for request files
-	requestFiles, err := s.scanRequestFiles(collection.Path)
+	// Scan directory for request files based on collection type
+	requestFiles, err := s.scanRequestFiles(collection.Path, collection.Type)
 	if err != nil {
 		return status.Errorf(codes.Internal, "failed to scan request files: %v", err)
 	}
@@ -155,39 +354,76 @@ func (s *Service) MountCollection(req *v1.MountCollectionRequest, stream v1.Coll
 				return err
 			}
 		} else {
-			// File changed or not cached, parse and update
+			// File changed or not cached, parse and update based on collection type
 			log.Printf("[FILE] Collection %s: Reading and parsing %s", req.CollectionId, relPath)
-			metadata, err := opencollection.ParseItemMetadata(s.fs, filePath)
-			if err != nil {
-				log.Printf("[ERROR] Collection %s: Failed to parse %s: %v", req.CollectionId, relPath, err)
-				// Send error event but continue
-				if err := stream.Send(&v1.MountCollectionEvent{
-					Event: &v1.MountCollectionEvent_Error{
-						Error: &v1.MountError{
-							Message: err.Error(),
+
+			var itemType, method, url string
+			var pathParams []string
+			var parseMtime = mtime
+
+			switch collection.Type {
+			case collectionsinternal.CollectionTypeOpen:
+				metadata, err := opencollection.ParseItemMetadata(s.fs, filePath)
+				if err != nil {
+					log.Printf("[ERROR] Collection %s: Failed to parse %s: %v", req.CollectionId, relPath, err)
+					if err := stream.Send(&v1.MountCollectionEvent{
+						Event: &v1.MountCollectionEvent_Error{
+							Error: &v1.MountError{
+								Message: err.Error(),
+							},
 						},
-					},
-				}); err != nil {
-					return err
+					}); err != nil {
+						return err
+					}
+					continue
 				}
+				itemType = metadata.Type
+				method = metadata.Method
+				url = metadata.URL
+				pathParams = metadata.PathParams
+				parseMtime = metadata.MTime
+
+			case collectionsinternal.CollectionTypeBru:
+				metadata, err := brucollection.ParseItemMetadata(s.fs, filePath)
+				if err != nil {
+					log.Printf("[ERROR] Collection %s: Failed to parse %s: %v", req.CollectionId, relPath, err)
+					if err := stream.Send(&v1.MountCollectionEvent{
+						Event: &v1.MountCollectionEvent_Error{
+							Error: &v1.MountError{
+								Message: err.Error(),
+							},
+						},
+					}); err != nil {
+						return err
+					}
+					continue
+				}
+				itemType = metadata.Type
+				method = metadata.Method
+				url = metadata.URL
+				pathParams = metadata.PathParams
+				parseMtime = metadata.MTime
+
+			default:
+				log.Printf("[ERROR] Collection %s: Unknown collection type %s", req.CollectionId, collection.Type)
 				continue
 			}
 
 			// Store in cache with collection ID and relative path
 			cacheMetadata := &collectionsinternal.ItemMetadata{
 				Path:         relPath,
-				Type:         metadata.Type,
-				Method:       metadata.Method,
-				URL:          metadata.URL,
-				PathParams:   metadata.PathParams,
-				MTime:        metadata.MTime,
+				Type:         itemType,
+				Method:       method,
+				URL:          url,
+				PathParams:   pathParams,
+				MTime:        parseMtime,
 				CollectionID: req.CollectionId,
 			}
 			if err := collectionsinternal.StoreItemMetadata(s.db, cacheMetadata); err != nil {
 				log.Printf("[ERROR] Collection %s: Failed to store metadata for %s: %v", req.CollectionId, relPath, err)
 			} else {
 				log.Printf("[FILE] Collection %s: Processed and cached %s (type: %s, method: %s, url: %s)",
-					req.CollectionId, relPath, metadata.Type, metadata.Method, metadata.URL)
+					req.CollectionId, relPath, itemType, method, url)
 			}
 
 			processedFiles++
@@ -195,10 +431,10 @@ func (s *Service) MountCollection(req *v1.MountCollectionRequest, stream v1.Coll
 				Event: &v1.MountCollectionEvent_Progress{
 					Progress: &v1.MountProgress{
 						FilePath:   relPath,
-						ItemType:   metadata.Type,
-						Method:     metadata.Method,
-						Url:        metadata.URL,
-						PathParams: metadata.PathParams,
+						ItemType:   itemType,
+						Method:     method,
+						Url:        url,
+						PathParams: pathParams,
 						Cached:     false,
 					},
 				},
@@ -272,8 +508,8 @@ func (s *Service) GlobalSearch(ctx context.Context, req *v1.GlobalSearchRequest)
 	}, nil
 }
 
-// scanRequestFiles scans a directory for request files, excluding .della
-func (s *Service) scanRequestFiles(rootPath string) ([]string, error) {
+// scanRequestFiles scans a directory for request files based on collection type, excluding .della
+func (s *Service) scanRequestFiles(rootPath string, collectionType collectionsinternal.CollectionType) ([]string, error) {
 	var requestFiles []string
 
 	err := afero.Walk(s.fs, rootPath, func(path string, info os.FileInfo, err error) error {
@@ -291,9 +527,18 @@ func (s *Service) scanRequestFiles(rootPath string) ([]string, error) {
 			return nil
 		}
 
-		// Check if it's a request file
-		if !info.IsDir() && opencollection.IsRequestFile(path) {
-			requestFiles = append(requestFiles, path)
+		// Check if it's a request file based on collection type
+		if !info.IsDir() {
+			isRequest := false
+			switch collectionType {
+			case collectionsinternal.CollectionTypeOpen:
+				isRequest = opencollection.IsRequestFile(path)
+			case collectionsinternal.CollectionTypeBru:
+				isRequest = brucollection.IsRequestFile(path)
+			}
+			if isRequest {
+				requestFiles = append(requestFiles, path)
+			}
 		}
 
 		return nil
@@ -303,7 +548,7 @@ func (s *Service) scanRequestFiles(rootPath string) ([]string, error) {
 }
 
 // handleWatcherEvents handles file system events from the watcher (silent background updates)
-func (s *Service) handleWatcherEvents(ctx context.Context, cw *collectionsinternal.CollectionWatcher, collectionID, collectionPath string) {
+func (s *Service) handleWatcherEvents(ctx context.Context, cw *collectionsinternal.CollectionWatcher, collectionID, collectionPath string, collectionType collectionsinternal.CollectionType) {
 	for {
 		select {
 		case <-ctx.Done():
@@ -326,7 +571,7 @@ func (s *Service) handleWatcherEvents(ctx context.Context, cw *collectionsintern
 
 			// Handle file events
 			if event.Op&(fsnotify.Create|fsnotify.Write) != 0 {
-				s.handleFileChange(collectionID, collectionPath, event.Name, relPath)
+				s.handleFileChange(collectionID, collectionPath, event.Name, relPath, collectionType)
 			} else if event.Op&fsnotify.Remove != 0 {
 				s.handleFileDelete(collectionID, relPath)
 			}
@@ -349,35 +594,72 @@ func (s *Service) handleWatcherEvents(ctx context.Context, cw *collectionsintern
 }
 
 // handleFileChange handles file creation or modification (silent cache update)
-func (s *Service) handleFileChange(collectionID, collectionPath, filePath, relPath string) {
-	// Check if it's a request file
-	if !opencollection.IsRequestFile(filePath) {
+func (s *Service) handleFileChange(collectionID, collectionPath, filePath, relPath string, collectionType collectionsinternal.CollectionType) {
+	// Check if it's a request file based on collection type
+	isRequest := false
+	switch collectionType {
+	case collectionsinternal.CollectionTypeOpen:
+		isRequest = opencollection.IsRequestFile(filePath)
+	case collectionsinternal.CollectionTypeBru:
+		isRequest = brucollection.IsRequestFile(filePath)
+	}
+
+	if !isRequest {
 		return
 	}
 
-	// Parse metadata
+	// Parse metadata based on collection type
 	log.Printf("[WATCHER] Collection %s: Detected change in %s, updating cache", collectionID, relPath)
-	metadata, err := opencollection.ParseItemMetadata(s.fs, filePath)
-	if err != nil {
-		log.Printf("[WATCHER ERROR] Collection %s: Failed to parse %s: %v", collectionID, relPath, err)
+
+	var itemType, method, url string
+	var pathParams []string
+	var fileMTime time.Time
+
+	switch collectionType {
+	case collectionsinternal.CollectionTypeOpen:
+		metadata, err := opencollection.ParseItemMetadata(s.fs, filePath)
+		if err != nil {
+			log.Printf("[WATCHER ERROR] Collection %s: Failed to parse %s: %v", collectionID, relPath, err)
+			return
+		}
+		itemType = metadata.Type
+		method = metadata.Method
+		url = metadata.URL
+		pathParams = metadata.PathParams
+		fileMTime = metadata.MTime
+
+	case collectionsinternal.CollectionTypeBru:
+		metadata, err := brucollection.ParseItemMetadata(s.fs, filePath)
+		if err != nil {
+			log.Printf("[WATCHER ERROR] Collection %s: Failed to parse %s: %v", collectionID, relPath, err)
+			return
+		}
+		itemType = metadata.Type
+		method = metadata.Method
+		url = metadata.URL
+		pathParams = metadata.PathParams
+		fileMTime = metadata.MTime
+
+	default:
+		log.Printf("[WATCHER ERROR] Collection %s: Unknown collection type %s", collectionID, collectionType)
 		return
 	}
 
 	// Store in cache
 	cacheMetadata := &collectionsinternal.ItemMetadata{
 		Path:         relPath,
-		Type:         metadata.Type,
-		Method:       metadata.Method,
-		URL:          metadata.URL,
-		PathParams:   metadata.PathParams,
-		MTime:        metadata.MTime,
+		Type:         itemType,
+		Method:       method,
+		URL:          url,
+		PathParams:   pathParams,
+		MTime:        fileMTime,
 		CollectionID: collectionID,
 	}
 	if err := collectionsinternal.StoreItemMetadata(s.db, cacheMetadata); err != nil {
 		log.Printf("[WATCHER ERROR] Collection %s: Failed to store metadata for %s: %v", collectionID, relPath, err)
 	} else {
 		log.Printf("[WATCHER] Collection %s: Updated cache for %s (type: %s, method: %s, url: %s)",
-			collectionID, relPath, metadata.Type, metadata.Method, metadata.URL)
+			collectionID, relPath, itemType, method, url)
 	}
 }
 

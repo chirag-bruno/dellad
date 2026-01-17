@@ -3,6 +3,7 @@ module github.com/chirag-bruno/dellad
 go 1.25.5
 
 require (
+	github.com/chirag-bruno/bruno-lang v0.0.0-20260117182340-55e6cff47160
 	github.com/fsnotify/fsnotify v1.9.0
 	github.com/spf13/afero v1.15.0
 	go.etcd.io/bbolt v1.4.3

@@ -6,6 +6,9 @@ option go_package = "github.com/chirag-bruno/dellad/gen/proto/v1;v1";
 
 // CollectionsService provides methods for managing collections
 service CollectionsService {
+  // LinkCollection validates and registers a collection directory (auto-detects OpenCollection or Bruno format)
+  rpc LinkCollection(LinkCollectionRequest) returns (LinkCollectionResponse);
+  
   // ListCollections returns all registered collections
   rpc ListCollections(ListCollectionsRequest) returns (ListCollectionsResponse);
   
@@ -14,6 +17,22 @@ service CollectionsService {
   
   // GlobalSearch searches across all mounted collections by URL, name (file path), and method
   rpc GlobalSearch(GlobalSearchRequest) returns (GlobalSearchResponse);
+}
+
+// LinkCollectionRequest contains the path to the collection directory
+message LinkCollectionRequest {
+  string path = 1; // Path to the collection directory
+}
+
+// LinkCollectionResponse contains the registered collection information
+message LinkCollectionResponse {
+  string id = 1;           // Stable ID generated from the path
+  string path = 2;         // Normalized absolute path to the collection
+  string name = 3;         // Collection name
+  string version = 4;      // Collection version
+  string summary = 5;      // Collection summary (may be empty for Bruno collections)
+  bool bundled = 6;        // Whether the collection is bundled
+  string collection_type = 7; // Collection type: "open" or "bru"
 }
 
 // ListCollectionsRequest is an empty request for listing all collections
@@ -26,12 +45,13 @@ message ListCollectionsResponse {
 
 // CollectionInfo contains information about a collection
 message CollectionInfo {
-  string id = 1;      // Stable ID generated from the path
-  string path = 2;    // Normalized absolute path to the collection
-  string name = 3;    // Collection name from info.name
-  string version = 4; // Collection version from info.version
-  string summary = 5; // Collection summary from info.summary
-  bool bundled = 6;   // Whether the collection is bundled
+  string id = 1;           // Stable ID generated from the path
+  string path = 2;         // Normalized absolute path to the collection
+  string name = 3;         // Collection name
+  string version = 4;      // Collection version
+  string summary = 5;      // Collection summary
+  bool bundled = 6;        // Whether the collection is bundled
+  string collection_type = 7; // Collection type: "open" or "bru"
 }
 
 // MountCollectionRequest contains the collection ID to mount

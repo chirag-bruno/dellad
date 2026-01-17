@@ -1,3 +1,5 @@
+github.com/chirag-bruno/bruno-lang v0.0.0-20260117182340-55e6cff47160 h1:PAE7zZ6Gi/Cgq+X5U2JA3B8cFKsMCYgkhRG5urnArqQ=
+github.com/chirag-bruno/bruno-lang v0.0.0-20260117182340-55e6cff47160/go.mod h1:hPWwYD5MLTRb23WsnyxXO9D7f4pnXXM21GYuvov8XaA=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/fsnotify/fsnotify v1.9.0 h1:2Ml+OJNzbYCTzsxtv8vKSFD9PbJjmhYF14k/jKC7S9k=
